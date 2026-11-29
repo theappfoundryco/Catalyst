@@ -118,6 +118,11 @@ As of 0.1.0, built and run on Apple silicon macOS 15 and ARM64 Linux containers:
 
 - In an Ubuntu container as a normal user: `doctor`, `doctor --fix --all-safe --yes`, `path add` and `remove`, `undo --yes`, `ports kill --yes`, `sweep`, `clean`, `uninstall --yes`, `helpers install --yes`, `config set`, `doctor --mute`, `report --out` and `setup`, each with `--dry-run`. Every file and mode in the home folder was the same afterwards, the port was still served, and the only file written was Catalyst's own record of what the sweep found, which it always keeps. `path remove` named the two other tools new terminals would lose.
 
+### Added on 2026-11-24 (details under findings)
+
+- Read-only on this x86_64 Ubuntu desktop: the Docker finding named both stopped containers, their images (one with no name left) and when each stopped; the PATH finding named each repeated folder.
+- In an Ubuntu container: missing PATH folders, five broken scripts (three on their own, two under "2 more", each with why), a GitHub token and an AWS key in history (named by line and kind; none of the values in the text or `--json`), and sweep naming the folder it protected and when it was touched.
+
 ## What has not been verified
 
 - **Startup-file fixes on a real Mac, and fish.** The slips and fixes ran in Linux containers. zsh on macOS and fish's `-n` were not run.
