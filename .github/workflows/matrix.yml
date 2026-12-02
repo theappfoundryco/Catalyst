@@ -59,7 +59,7 @@ jobs:
           - { image: "nixos/nix:latest", family: "-" }  # not NixOS, and no os-release: must say Linux and not guess
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         with:
           name: linux-binaries
           path: out
@@ -86,7 +86,7 @@ jobs:
     needs: build
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         with:
           name: linux-binaries
           path: out
