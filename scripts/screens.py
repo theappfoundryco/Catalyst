@@ -22,7 +22,7 @@ binary = sys.argv[1]
 cols, rows = (int(sys.argv[2]), int(sys.argv[3])) if len(sys.argv) > 3 else (100, 45)
 FRAME_START, FRAME_END = b"\x1b[?2026h", b"\x1b[?2026l"
 SPINNER = "⠋⠙⠹⠸⠼⠴⠦⠧⠇⠏"
-KEYS = {"down": b"\x1b[B", "up": b"\x1b[A", "enter": b"\r", "esc": b"\x1b"}
+KEYS = {"down": b"\x1b[B", "up": b"\x1b[A", "right": b"\x1b[C", "left": b"\x1b[D", "enter": b"\r", "esc": b"\x1b"}
 
 
 class Term:
@@ -104,14 +104,6 @@ def row_names(lines):
     return names
 
 
-problems = []
-t = Term()
-t.pump(4)
-home = t.lines()
-show("home", home)
-names = row_names(home)
-if "Doctor" not in names:
-    problems.append("the home list did not show (rows found: %s)" % names)
 def current(lines):
     """The row the cursor is on."""
     for l in lines:
@@ -120,32 +112,72 @@ def current(lines):
     return ""
 
 
-opened = set()
-for _ in names:
-    name = current(t.lines())
-    if not name or name in opened:
-        break  # back at the top: every row that can open has been opened
-    opened.add(name)
-    t.press("enter", wait=2)
-    t.settle()
-    screen = t.lines()
-    show(name, screen)
-    text = "\n".join(screen)
-    if "goroutine " in text or "panic:" in text:
-        problems.append(name + ": a stack trace")
-    bar = [l for l in screen if l.strip()][-1]
-    if "back" not in bar and "cancel" not in bar:
-        problems.append(name + ": the key bar has no way back: " + bar.strip())
-    t.press("esc")
-    t.settle()
-    if current(t.lines()) != name:
-        problems.append(name + ": Esc did not return to the list")
-        show("after Esc from " + name, t.lines())
+# Rows that act on a yes (Update replaces the program, Uninstall removes it) are passed over, never opened.
+SKIP = {"Update", "Uninstall", "Old app"}
+
+
+def open_rows(t, names):
+    """Opens every row of the tab that is showing, one after another, and comes back with Esc each time."""
+    opened = set()
+    for _ in names:
+        name = current(t.lines())
+        if not name or name in opened:
+            break  # back at the top: every row that can open has been opened
+        opened.add(name)
+        if name in SKIP:
+            t.press("down", wait=0.5)
+            continue
+        t.press("enter", wait=2)
+        t.settle(limit=20)
+        screen = t.lines()
+        if screen and not any(w in ([l for l in screen if l.strip()] or [""])[-1] for w in ("back", "cancel", "exit")):
+            # A screen waiting for typed text, such as Explain asking for an error: Enter with nothing typed, as a person
+            # would, and its result comes with a way back.
+            t.press("enter", wait=1)
+            t.settle()
+            screen = t.lines()
+        show(name, screen)
+        text = "\n".join(screen)
+        if "goroutine " in text or "panic:" in text:
+            problems.append(name + ": a stack trace")
+        bar = [l for l in screen if l.strip()][-1]
+        if "back" not in bar and "cancel" not in bar:
+            problems.append(name + ": the key bar has no way back: " + bar.strip())
+        t.press("esc")
+        t.settle()
+        if current(t.lines()) != name:
+            problems.append(name + ": Esc did not return to the list")
+            show("after Esc from " + name, t.lines())
+            return opened, False
+        t.press("down", wait=0.5)
+    return opened, True
+
+
+problems = []
+t = Term()
+t.pump(4)
+home = t.lines()
+show("home", home)
+if "Clean" not in row_names(home):
+    problems.append("the home list did not show (rows found: %s)" % row_names(home))
+# The home screen is tabs: open every row of one, then Right moves to the next, until the first tab comes round again.
+seen_tabs, everything, ok = [], [], True
+while ok and len(seen_tabs) < 8:
+    names = row_names(t.lines())
+    if not names or (seen_tabs and names == seen_tabs[0]):
         break
-    t.press("down", wait=0.5)
-missing = [n for n in names if n not in opened and n != "Undo"]
-if missing:
-    problems.append("never reached: " + ", ".join(missing))
+    seen_tabs.append(names)
+    everything += names
+    opened, ok = open_rows(t, names)
+    missing = [n for n in names if n not in opened and n != "Undo" and n not in SKIP]
+    if missing:
+        problems.append("never reached: " + ", ".join(missing))
+    t.press("right", wait=0.8)
+if len(seen_tabs) < 2:
+    problems.append("Right did not move to another tab")
+for row in ("Doctor", "Clean", "Ports", "Settings"):
+    if row not in everything:
+        problems.append(row + " is in no tab")
 t.close()
 for p in problems:
     print("PROBLEM", p)

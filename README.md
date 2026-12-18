@@ -81,7 +81,7 @@ None of that is hard to fix. It is hard to notice. Catalyst looks at the machine
 
 ## Helpers
 
-Optional tools that let Catalyst see more. Setup offers them once, a no is remembered, and they are under More, Helpers whenever you want them. Uninstalling Catalyst never removes them.
+Optional tools that let Catalyst see more. Setup offers them once, a no is remembered, and they are under Catalyst, Helpers whenever you want them. Uninstalling Catalyst never removes them.
 
 | Helper | What it unlocks |
 |---|---|

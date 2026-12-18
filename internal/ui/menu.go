@@ -264,6 +264,22 @@ func (m *Menu) key(k string) bool {
 	return false
 }
 
+// wheel reads a mouse report in the SGR form, ESC [ < button ; x ; y M. The wheel becomes up and down, and every other
+// mouse event is dropped, so a click can never act by accident.
+func wheel(buf []byte) string {
+	f := strings.SplitN(string(buf[3:]), ";", 2)
+	if len(f) < 2 || !strings.HasSuffix(string(buf), "M") {
+		return ""
+	}
+	switch strings.TrimSpace(f[0]) {
+	case "64":
+		return "up"
+	case "65":
+		return "down"
+	}
+	return ""
+}
+
 // ReadKey turns one read from a raw terminal into a key name.
 func ReadKey(buf []byte) string {
 	switch {
@@ -279,6 +295,10 @@ func ReadKey(buf []byte) string {
 			return "right"
 		case 'D':
 			return "left"
+		case 'Z':
+			return "shift-tab"
+		case '<':
+			return wheel(buf)
 		case 'H':
 			return "home"
 		case 'F':

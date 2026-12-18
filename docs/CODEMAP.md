@@ -45,7 +45,7 @@ One `App` (`cli.go`) carries the UI, the environment, the state store and the jo
 
 | File | What is in it |
 |---|---|
-| `cli.go` | The `App` type, the command table `commands()`, `dispatch`, the home list `homeItems()`, `emit` for `--json` |
+| `cli.go` | The `App` type, the command table `commands()`, `dispatch`, the home screen's tabs `homeTabs()`, `emit` for `--json` |
 | `doctor.go` | `doctor`: the scan display, the verdict line, `--fix`, `--all-safe` (#70), `--mute` and `--unmute` (#69), `--json` |
 | `guide.go` | The guide behind each finding (Enter on a row): why it matters, where, numbered steps, keys. Per-platform steps: `firewallSteps`, `rootCmd` (#45) |
 | `actions.go` | Shared keys and steps: edit a file, reveal, copy, `sudoReady` and `asRoot` (sudo through the terminal; run directly when already root, #45) |
@@ -90,7 +90,7 @@ Each check is one file that calls `d.Register` from `init`:
 `Real.Run` and `RunIn` (#61, a folder to start in): `exec.CommandContext`, `Setsid` (its own session, so an interactive shell cannot freeze on SIGTTOU), no stdin (a hidden prompt fails instead of waiting), `WaitDelay` (a daemon holding the pipe cannot hang it), `LC_ALL=C`. `Fake` answers from a table keyed by the command line, which is how every check is tested. `Attached` gives a program the terminal, for sudo and installers only.
 
 ### `internal/session`: the list
-`session.go`: the home list, the screen stack (Esc goes back to where a key came from), rows with keys (`Item`, `Action`, `Outcome`), live refresh, the one place Kit is drawn. `screen.go`: the alternate screen and raw mode. Keys are read with `select`, never by a background reader, which once stole keys from a command's own menu.
+`session.go`: the home screen's tabs, the screen stack (Esc goes back to where a key came from), rows with keys (`Item`, `Action`, `Outcome`), live refresh, the one place Kit is drawn. `screen.go`: the alternate screen and raw mode. Keys are read with `select`, never by a background reader, which once stole keys from a command's own menu.
 
 ### Space: `internal/sweep`, `internal/clean`, `internal/space`, `internal/sysdata`, `internal/trash`
 - **`sweep`** (build artifacts in projects): `Rules` is the table, one line per folder kind, with `Needs` (a marker beside it, patterns allowed since #65), `Inside`, `Cost`, `NeedsGit`. `Scan` walks, `git.go` asks git both `check-ignore` and `ls-files`, `Activity` takes the newest of git state and source files, `DirSize` counts each inode once. `Globals` are caches outside projects.
