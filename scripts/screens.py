@@ -174,7 +174,7 @@ if "Clean" not in row_names(t.lines()):
 seen_tabs, everything, ok = [], [], True
 while ok and len(seen_tabs) < 8:
     names = row_names(t.lines())
-    if not names or (seen_tabs and names == seen_tabs[0]) or names == home_rows:
+    if not names or (seen_tabs and names == seen_tabs[0]) or "Health" in names:  # Home: no other tab has a row called Health, and Home's lines change as commands run
         break
     seen_tabs.append(names)
     everything += names
