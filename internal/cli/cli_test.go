@@ -968,8 +968,8 @@ func TestDryRunChangesNothingAnywhere(t *testing.T) {
 	if string(must(os.ReadFile(rc))) != before {
 		t.Fatal("path remove --dry-run removed the line")
 	}
-	cmdConfig(a, []string{"set", "mascot", "off", "--dry-run"})
-	if !a.Store.LoadConfig().MascotOn() {
+	cmdConfig(a, []string{"set", "animations", "off", "--dry-run"})
+	if !a.Store.LoadConfig().MotionOn() {
 		t.Fatal("config --dry-run saved the setting")
 	}
 	key := a.E.Path(".ssh", "id_ed25519")
@@ -1016,10 +1016,15 @@ func TestPathRemoveSaysWhatElseNewTerminalsWouldLose(t *testing.T) {
 func must(b []byte, _ error) []byte { return b }
 
 // homeAll is every row on the home screen, tab after tab.
+// homeAll is every row that can be chosen, in every tab. Home's summary lines are read, never chosen, so they are left out.
 func homeAll(a *App) []session.Item {
 	var out []session.Item
 	for _, t := range a.homeTabs() {
-		out = append(out, t.Items...)
+		for _, it := range t.Items {
+			if !it.Info {
+				out = append(out, it)
+			}
+		}
 	}
 	return out
 }

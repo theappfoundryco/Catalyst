@@ -35,20 +35,6 @@ func TestKeepsNinetyDays(t *testing.T) {
 	}
 }
 
-func TestConfigDefaultsToKitOn(t *testing.T) {
-	s := New(t.TempDir(), nil)
-	if !s.LoadConfig().MascotOn() {
-		t.Fatal("on by default")
-	}
-	off := false
-	if err := s.SaveConfig(Config{Mascot: &off}); err != nil {
-		t.Fatal(err)
-	}
-	if s.LoadConfig().MascotOn() {
-		t.Fatal("should be off")
-	}
-}
-
 func TestXDGFolders(t *testing.T) {
 	s := New("/home/alex", func(k string) string {
 		if k == "XDG_STATE_HOME" {

@@ -73,7 +73,7 @@ func commands() []command {
 		{"path", "[add | remove | status] [--dry-run]", "your PATH: dead folders, repeats and shadows", cmdPath},
 		{"why", "NAME [--json]", "which copy of a program runs, and why that one", cmdWhy},
 		{"explain", "[ERROR] [--json]", "paste an error, and see its cause and fix", cmdExplain},
-		{"config", "[set name NAME | set mascot on|off | set animations on|off] [--dry-run]", "show or change settings", cmdConfig},
+		{"config", "[set name NAME | set animations on|off | set desktop on|off] [--dry-run]", "show or change settings", cmdConfig},
 		{"helpers", "[install NAME] [--dry-run]", "tools that let Catalyst see more, such as smartmontools", cmdHelpers},
 		{"setup", "", "the welcome: your name, and helpers worth having", cmdSetup},
 		{"legacy", "[--dry-run] [--yes]", "clean up after the old Catalyst Mac app", cmdLegacy},
@@ -94,9 +94,6 @@ func newApp() *App {
 	e := host.New()
 	s := state.New(e.Home, os.Getenv)
 	u := ui.New()
-	if !s.LoadConfig().MascotOn() {
-		u.Mascot = false
-	}
 	return &App{U: u, E: e, Store: s, Journal: journal.New(s.Dir)}
 }
 
@@ -171,7 +168,8 @@ func (a *App) first() []string {
 // systemHelpLinux replaces the System line off a Mac, where nothing is called System Data.
 const systemHelpLinux = "system caches and logs, and what can safely go"
 
-// homeTabs is the home screen: four tabs, each holding what belongs together, the most used first in each.
+// homeTabs is the home screen: Home, a calm summary where Catalyst opens, then four tabs, each holding what belongs
+// together, the most used first in each.
 func (a *App) homeTabs() []session.Tab {
 	helps := map[string]string{}
 	for _, c := range commands() {
@@ -195,6 +193,7 @@ func (a *App) homeTabs() []session.Tab {
 	}
 	catalyst = append(catalyst, item("uninstall", "Uninstall"))
 	return []session.Tab{
+		a.homeTab(),
 		{Name: "Clean up", Items: []session.Item{item("clean", "Clean"), item("sweep", "Sweep"), item("space", "Space"), item("system", "System"), undo, item("log", "History")}},
 		{Name: "Health", Items: []session.Item{item("doctor", "Doctor"), item("status", "Status"), item("reclaim", "Reclaim"), item("disk", "Disk"), item("battery", "Battery"), item("net", "Network"), item("startup", "Startup"), item("report", "Report")}},
 		{Name: "Developer", Items: []session.Item{item("project", "Project"), item("ports", "Ports"), item("path", "PATH"), item("ssh", "SSH keys"), item("changes", "Changes"), item("explain", "Explain")}},

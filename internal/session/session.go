@@ -31,6 +31,7 @@ type Item struct {
 	Gap        bool   // a blank row above it
 	Detail     string // a line under it, such as what Undo would reverse
 	Disabled   bool   // shown dim, and the cursor passes over it
+	Info       bool   // a line of the Home summary: a name and a value, read, never chosen (the cursor passes over it)
 	Sub        []Item
 }
 
@@ -120,6 +121,16 @@ func (p *Picker) step(by int) {
 	}
 }
 
+// choosable says whether any row can be chosen.
+func (p *Picker) choosable() bool {
+	for _, it := range p.Items {
+		if !it.Disabled {
+			return true
+		}
+	}
+	return false
+}
+
 // Settle keeps the cursor off a disabled row, for when the rows change under it.
 func (p *Picker) Settle() {
 	if p.Cur >= len(p.Items) {
@@ -204,7 +215,9 @@ func (p *Picker) rows(u *ui.UI, cols int) ([]string, int) {
 			help = ui.Fit(it.Help, cols-17)
 		}
 		switch {
-		case i == p.Cur:
+		case it.Info:
+			out = append(out, strings.TrimRight("    "+u.Faint(name)+"  "+ui.Fit(it.Help, cols-17), " "))
+		case i == p.Cur && !it.Disabled:
 			at = len(out)
 			out = append(out, ui.Fit("  "+u.Band(u.Accent(u.Bold(name))+"  "+help, u.Wide()), cols-1))
 		case it.Disabled:
@@ -489,6 +502,9 @@ func (s *runner) list(items []Item, title string) bool {
 		var bar []string
 		if home {
 			foot = s.footer("←→", "tabs", "↑↓", "move", "⏎", "open", "ctrl-c", "exit")
+			if !p.choosable() { // Home with nothing to choose is read, so it offers only the way to the other tabs
+				foot = s.footer("←→", "tabs", "ctrl-c", "exit")
+			}
 			bar = tabBar(u, tabs, s.tab, cols)
 		}
 		s.paint(frame(u, p, top, bar, foot, cols, rows))

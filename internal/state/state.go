@@ -33,7 +33,7 @@ func New(home string, getenv func(string) string) *Store {
 
 // Config is what `catalyst config` changes.
 type Config struct {
-	Mascot    *bool    `json:"mascot,omitempty"`
+	Mascot    *bool    `json:"mascot,omitempty"` // no longer read: Kit is always on the home screen. Kept so old files load
 	Motion    *bool    `json:"animations,omitempty"`
 	Name      *string  `json:"name,omitempty"`             // what to call the person; set but empty means they chose not to say
 	NoHelpers []string `json:"declined_helpers,omitempty"` // helper tools the person said no to, so setup stops offering them
@@ -50,9 +50,6 @@ func (c Config) IsMuted(check string) bool {
 	}
 	return false
 }
-
-// MascotOn says whether Kit may appear. On unless turned off.
-func (c Config) MascotOn() bool { return c.Mascot == nil || *c.Mascot }
 
 // MotionOn says whether things on screen may move: Kit's wag and the health dot's pulse. On unless turned off.
 func (c Config) MotionOn() bool { return c.Motion == nil || *c.Motion }

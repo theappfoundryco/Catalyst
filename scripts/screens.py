@@ -162,13 +162,19 @@ t = Term()
 t.pump(4)
 home = t.lines()
 show("home", home)
-if "Clean" not in row_names(home):
-    problems.append("the home list did not show (rows found: %s)" % row_names(home))
-# The home screen is tabs: open every row of one, then Right moves to the next, until the first tab comes round again.
+# Catalyst opens on Home: a summary that is read, not chosen, and on a Mac with the desktop Kit a row that shows or
+# hides it. That row changes the machine, so it is never pressed here. The walk starts on the next tab.
+home_rows = row_names(home)
+if "Health" not in home_rows:
+    problems.append("Home did not show its summary (rows found: %s)" % row_names(home))
+t.press("right", wait=0.8)
+if "Clean" not in row_names(t.lines()):
+    problems.append("the tab after Home is not Clean up (rows found: %s)" % row_names(t.lines()))
+# The rest of the home screen is tabs: open every row of one, then Right moves to the next, until Home comes round.
 seen_tabs, everything, ok = [], [], True
 while ok and len(seen_tabs) < 8:
     names = row_names(t.lines())
-    if not names or (seen_tabs and names == seen_tabs[0]):
+    if not names or (seen_tabs and names == seen_tabs[0]) or names == home_rows:
         break
     seen_tabs.append(names)
     everything += names

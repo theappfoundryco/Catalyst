@@ -1,0 +1,72 @@
+package cli
+
+import (
+	"strconv"
+	"strings"
+	"time"
+
+	"github.com/theappfoundryco/catalyst/internal/session"
+	"github.com/theappfoundryco/catalyst/internal/ui"
+)
+
+// homeTab is where Catalyst opens: a calm look at the machine, not a menu. It names what is true in plain words and
+// leaves the work to the other tabs. Nothing here is red or asks anything; one line points to Health when it matters.
+// On a Mac with the desktop Kit installed, its one row shows or hides Kit on the edge of the screen.
+func (a *App) homeTab() session.Tab {
+	info := func(name, value string) session.Item {
+		return session.Item{Name: name, Help: value, Info: true, Disabled: true}
+	}
+	var items []session.Item
+	if v, ok := a.E.HomeVolume(); ok && v.Size > 0 {
+		items = append(items, info("Space", ui.Size(v.Free)+" free of "+ui.Size(v.Size)))
+	}
+	if p, ok := a.E.Pressure(); ok {
+		words := map[string]string{
+			"normal":   "comfortable",
+			"warning":  "working hard. Reclaim, in Health, can help",
+			"critical": "running short. Reclaim, in Health, can help",
+		}
+		if w, ok := words[p]; ok {
+			items = append(items, info("Memory", w))
+		}
+	}
+	h := a.Store.History()
+	if len(h) == 0 {
+		items = append(items, info("Health", "no checkup yet. Doctor takes about a minute"))
+	} else {
+		last := h[len(h)-1]
+		when := "checked " + whenSaid(last.Date, a.E.Now())
+		if a.E.Now().Sub(last.Date) > 7*24*time.Hour {
+			when = "checked " + ui.Ago(last.Date, a.E.Now()) + ", so Doctor may see more now"
+		}
+		items = append(items, info("Health", strconv.Itoa(last.Score)+", "+when))
+	}
+	if s, ok := a.Store.LastSweep(); ok && s.Bytes > 0 {
+		items = append(items, info("Free up", "about "+ui.Size(s.Bytes)+" of old build files"))
+	}
+	switch a.deskState() {
+	case "shown":
+		items = append(items, session.Item{Name: "Kit", Help: "on the edge of your screen. ⏎ hides it", Args: []string{"config", "set", "desktop", "off"}, Gap: true})
+	case "hidden":
+		items = append(items, session.Item{Name: "Kit", Help: "can sit on the edge of your screen. ⏎ shows it", Args: []string{"config", "set", "desktop", "on"}, Gap: true})
+	}
+	return session.Tab{Name: "Home", Items: items}
+}
+
+// homeVerdict is the one line beside Kit that says how the machine is, kindly. The details are on Home and in Health.
+func homeVerdict(machine string, score, critical, issues int, checked bool) string {
+	say := func(s string) string { return strings.Replace(s, "Your Mac", machine, 1) }
+	switch {
+	case !checked:
+		return "Welcome. Have a look around."
+	case critical > 0:
+		return say("Your Mac could use a little care.")
+	case issues == 1:
+		return say("Your Mac is doing well. One thing could use a look.")
+	case issues > 1:
+		return say("Your Mac is doing well. A few things could use a look.")
+	case score >= 80:
+		return say("Your Mac is in good shape.")
+	}
+	return say("Your Mac is doing fine.")
+}

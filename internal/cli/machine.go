@@ -1678,7 +1678,7 @@ func (a *App) shadows() []shadow {
 }
 
 func cmdConfig(a *App, args []string) int {
-	fs := a.flags("config", "[set name NAME | set mascot on|off | set animations on|off | set desktop on|off] [--dry-run]")
+	fs := a.flags("config", "[set name NAME | set animations on|off | set desktop on|off] [--dry-run]")
 	if code, ok := a.parse(fs, args); !ok {
 		return code
 	}
@@ -1697,14 +1697,7 @@ func cmdConfig(a *App, args []string) int {
 			name = u.Dim("not set")
 		}
 		u.Row("Your name", a.row(goTo("⏎", "change", "Settings", "config", "set", "name"))+name)
-		u.Row("Kit", a.row(goTo("⏎", "turn "+onOff(!c.MascotOn()), "Settings", "config", "set", "mascot", onOff(!c.MascotOn())))+onOff(c.MascotOn()))
 		u.Row("Animations", a.row(goTo("⏎", "turn "+onOff(!c.MotionOn()), "Settings", "config", "set", "animations", onOff(!c.MotionOn())))+onOff(c.MotionOn())+u.Dim("  Kit's wag and the health dot's pulse"))
-		switch a.deskState() {
-		case "shown":
-			u.Row("Desktop Kit", a.row(goTo("⏎", "hide it", "Settings", "config", "set", "desktop", "off"))+"shown"+u.Dim("  Kit on the edge of your screen"))
-		case "hidden":
-			u.Row("Desktop Kit", a.row(goTo("⏎", "show it", "Settings", "config", "set", "desktop", "on"))+"hidden"+u.Dim("  Kit on the edge of your screen"))
-		}
 		for _, m := range c.Muted {
 			u.Row("Muted", a.row(goTo("⏎", "unmute", "Settings", "doctor", "--unmute", m))+m+u.Dim("  doctor no longer counts it"))
 		}
@@ -1733,22 +1726,14 @@ func cmdConfig(a *App, args []string) int {
 		} else {
 			done("Hello, " + name + ".")
 		}
-	case "mascot", "animations":
+	case "animations":
 		if fs.NArg() != 3 || (fs.Arg(2) != "on" && fs.Arg(2) != "off") {
 			fs.Usage()
 			return ExitUsage
 		}
 		on := fs.Arg(2) == "on"
-		if key == "mascot" {
-			c.Mascot = &on
-			if !u.DryRun {
-				u.Mascot = on && u.Color && os.Getenv("CI") == "" // the home screen that is open draws Kit from this, so it changes now
-			}
-			done("Kit is " + fs.Arg(2) + ".")
-		} else {
-			c.Motion = &on
-			done("Animations are " + fs.Arg(2) + ". This takes effect the next time Catalyst opens.")
-		}
+		c.Motion = &on
+		done("Animations are " + fs.Arg(2) + ". This takes effect the next time Catalyst opens.")
 	case "desktop":
 		if fs.NArg() != 3 || (fs.Arg(2) != "on" && fs.Arg(2) != "off") {
 			fs.Usage()
