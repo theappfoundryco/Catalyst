@@ -225,8 +225,98 @@ final class App: NSObject, NSApplicationDelegate, NSMenuDelegate {
         if s.status == .requiresApproval { SMAppService.openSystemSettingsLoginItems() }
     }
 
+    // A Catalyst already open in a terminal is brought to the front instead of opening another. It is found by its
+    // process: a catalyst (or kit) of this user's with a terminal of its own. The app it runs in is the nearest
+    // ancestor that is a regular app. Terminal and iTerm2 can also pick the exact window and tab by the terminal's
+    // name, which macOS asks the person to allow once; if they say no, the app still comes to the front.
+    func focusRunningCatalyst() -> Bool {
+        guard let ps = run("/bin/ps", ["-A", "-o", "pid=,ppid=,uid=,tty=,comm="]) else { return false }
+        var parent: [Int32: Int32] = [:]
+        var found: [(pid: Int32, tty: String)] = []
+        for line in ps.split(separator: "\n") {
+            let f = line.split(separator: " ", maxSplits: 4, omittingEmptySubsequences: true)
+            guard f.count == 5, let pid = Int32(f[0]), let ppid = Int32(f[1]), let uid = UInt32(f[2]) else { continue }
+            parent[pid] = ppid // every process, since the chain up to the terminal passes through login, which is root's
+            let name = (String(f[4]) as NSString).lastPathComponent
+            if uid == getuid() && (name == "catalyst" || name == "kit") && f[3] != "??" {
+                found.append((pid, "/dev/" + f[3]))
+            }
+        }
+        for c in found.sorted(by: { $0.pid > $1.pid }) { // the newest first
+            var p = c.pid
+            for _ in 0..<32 {
+                guard let up = parent[p], up > 1 else { break }
+                p = up
+                if let app = NSRunningApplication(processIdentifier: p), app.activationPolicy == .regular {
+                    selectTab(app: app, tty: c.tty)
+                    app.activate(options: [.activateAllWindows])
+                    return true
+                }
+            }
+        }
+        return false
+    }
+
+    func selectTab(app: NSRunningApplication, tty: String) {
+        let script: String
+        switch app.bundleIdentifier {
+        case "com.apple.Terminal":
+            script = """
+            tell application "Terminal"
+              repeat with w in windows
+                repeat with t in tabs of w
+                  if tty of t is "\(tty)" then
+                    set selected of t to true
+                    set index of w to 1
+                    return
+                  end if
+                end repeat
+              end repeat
+            end tell
+            """
+        case "com.googlecode.iterm2":
+            script = """
+            tell application "iTerm2"
+              repeat with w in windows
+                repeat with t in tabs of w
+                  repeat with s in sessions of t
+                    if tty of s is "\(tty)" then
+                      select w
+                      select t
+                      select s
+                      return
+                    end if
+                  end repeat
+                end repeat
+              end repeat
+            end tell
+            """
+        default:
+            return
+        }
+        var err: NSDictionary?
+        NSAppleScript(source: script)?.executeAndReturnError(&err) // a no leaves err set, and the app still comes forward
+    }
+
+    func run(_ path: String, _ args: [String]) -> String? {
+        let p = Process()
+        p.executableURL = URL(fileURLWithPath: path)
+        p.arguments = args
+        let out = Pipe()
+        p.standardOutput = out
+        p.standardError = FileHandle.nullDevice
+        do { try p.run() } catch { return nil }
+        let data = out.fileHandleForReading.readDataToEndOfFile()
+        p.waitUntilExit()
+        return String(data: data, encoding: .utf8)
+    }
+
     // Catalyst runs in a terminal. A .command file opens in whichever terminal app the person has chosen for them.
     func openCatalyst() {
+        if focusRunningCatalyst() {
+            view.mood = "happy"
+            return
+        }
         let fm = FileManager.default
         let home = fm.homeDirectoryForCurrentUser.path
         let found = [home + "/.local/bin/catalyst", "/opt/homebrew/bin/catalyst", "/usr/local/bin/catalyst"].first { fm.isExecutableFile(atPath: $0) }
