@@ -1,0 +1,14 @@
+# Catalyst Kit
+
+Kit, sitting on the bottom edge of your screen. Click it to open Catalyst in a new terminal window. Drag it along the edge to move it. Right-click for its size, Open at Login and Quit.
+
+- **Small on purpose.** AppKit only, no web view and no images: Kit is a few dozen rectangles. It wakes a few times a minute to blink and sometimes wag, sleeps while nobody is at the Mac, and is about 9 MB in memory.
+- **Nothing hidden.** Open at Login goes through macOS's own Login Items, so it shows in System Settings, General, Login Items, where you can turn it off. It reads nothing from the network.
+- **Same Kit.** `Sprites.swift` is generated from `internal/kit` by `go run ./desk/gen`, and a test fails if they drift apart.
+
+Build it on a Mac with Xcode's command line tools (macOS 13 or later):
+
+```bash
+make desk                    # builds .cache/desk/Catalyst Kit.app
+make desk ARGS=--install     # also copies it to ~/Applications and opens it
+```

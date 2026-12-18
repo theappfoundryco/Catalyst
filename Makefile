@@ -1,4 +1,4 @@
-.PHONY: build test check hooks fmt release-build demo
+.PHONY: build test check hooks fmt release-build demo desk
 build:  ## build ./catalyst
 	go build -ldflags "-s -w" -o catalyst ./cmd/catalyst
 test:  ## the whole test suite, no real machine state touched
@@ -19,3 +19,6 @@ release-build:  ## build every release archive into dist/ (VERSION=v0.1.0)
 	scripts/release-build.sh "$(VERSION)"
 demo:  ## re-record the README screenshots from fake data (needs python3 with pyte and pillow, on a Mac)
 	python3 demo/shots.py
+
+desk:  ## build the desktop Kit (macOS); make desk ARGS=--install to install and open it
+	scripts/build-desk.sh $(ARGS)
