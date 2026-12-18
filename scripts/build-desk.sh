@@ -23,6 +23,7 @@ cat > "$APP/Contents/Info.plist" <<PLIST
   <key>CFBundleVersion</key><string>$VERSION</string>
   <key>LSMinimumSystemVersion</key><string>13.0</string>
   <key>LSUIElement</key><true/>
+  <key>NSAppleEventsUsageDescription</key><string>Kit brings the window Catalyst is already open in to the front, instead of opening another.</string>
   <key>NSHighResolutionCapable</key><true/>
 </dict></plist>
 PLIST

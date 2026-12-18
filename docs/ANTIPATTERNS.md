@@ -55,6 +55,8 @@ Mistakes that already happened in this project or the Mac app before it, so they
 - **A still screen during a slow read.** Network waited 4 seconds for macOS to describe the Wi-Fi with nothing moving, and the installer said "Downloading" once and went quiet. Anything slower than a moment gets a spinner, and a download gets a bar.
 - **A result you can only read.** A finding, a port or a folder on screen should offer what you would do next: details, open it, copy it, fix it. Rows carry their own keys, and Esc returns to the screen they came from, measured again if something changed.
 - **A list and a prompt on one screen.** 0.1.0 showed a list you could arrow through with a box to type in, and Enter only obeyed the box. Pick one way to choose. The session is a list.
+- **A switch that hides the best part.** Kit had an off switch in Settings, and the desktop Kit a row there, so the first thing people would meet could be turned off without meaning to, and the desktop Kit was nowhere to be found. Kit is always on the home screen, and the desktop Kit's switch is on Home, where Catalyst opens.
+- **Opening on a menu.** Catalyst opened on Clean up, with counts in red at the top. Home says how the machine is, kindly, and the work waits in the other tabs.
 - **Kit on every screen.** Repeated Kits stacked up the scrollback and meant nothing. Kit is drawn once, on the home screen, and reacts there.
 - **Kit in a pipe.** Kit and colour are for a person at a terminal. Never in `--json`, CI, `NO_COLOR` or narrow windows.
 - **Spreading a menu to the window's edge.** Sizes far from their names are hard to read across. Columns are as wide as their content.
@@ -74,5 +76,6 @@ Mistakes that already happened in this project or the Mac app before it, so they
 - **Pushing to `main`.** Use a branch and a pull request.
 - **Large pull requests that mix tasks.** One task per branch.
 - **Acting on a guess.** Investigate, report, then fix.
+- **Reading test output through a filter.** A grep that hides passing lines also hid a failing one, and a red test reached CI. Read `go test`'s exit code.
 - **Bypassing a hook with `--no-verify`.** If a guard fails, fix the cause.
 - **Real output in tests or docs.** Tool output holds usernames, hostnames and serial numbers. Take them out first. Screenshots come from `make demo` only.

@@ -75,7 +75,7 @@ git log --oneline "$(git describe --tags --abbrev=0)"..HEAD   # read every subje
 git tag v0.2.0 && git push origin v0.2.0
 ```
 
-The tag starts `.github/workflows/release.yml`, which tests, builds four archives and `SHA256SUMS`, and publishes the GitHub Release. `get.sh` and `catalyst update` both follow the newest release. If Actions is ever down: `scripts/release-build.sh v0.2.0`, then `gh release create` by hand.
+The tag starts `.github/workflows/release.yml`, which builds the desktop Kit on a macOS runner first, then tests, builds four archives (both Mac ones carry `Catalyst Kit.app`; the release fails without it) and `SHA256SUMS`, and publishes the GitHub Release. `get.sh` and `catalyst update` both follow the newest release. If Actions is ever down: `scripts/release-build.sh v0.2.0`, then `gh release create` by hand.
 
 ## What has been verified
 
@@ -142,7 +142,18 @@ As of 0.1.0, built and run on Apple silicon macOS 15 and ARM64 Linux containers:
 - **Every home row at 100x45 and 60x24** with the screen driver: no highlighted row moves sideways any more, on any screen.
 - **`get.sh` in a terminal:** from GitHub through `curl | sh` on macOS 15, and from a slowed local server in Alpine (BusyBox `sh` and `wget`) and Ubuntu (dash and curl). The window was narrowed from 100 to 50 columns mid-download, and Ctrl-C mid-download left the cursor shown, exited 130 and installed nothing. Through a pipe it prints plain lines.
 
+### Added on 2026-12-19 (Home, the desktop Kit shipped, its icon and its click)
+- **Every selected row on 20 screens, measured.** A pseudo-terminal walk read the colour of every character on the cursor's band: labels now read #bcbcbc on #303030 (they were #585858), and red on the band is lifted to a brighter red (4.4:1). pyte does not draw dim text, so dim hints were checked by eye only.
+- **A release built locally with the desktop Kit, installed by `get.sh` from a local server** into a temporary home: catalyst and `Catalyst Kit.app` (ad-hoc signature valid, no quarantine), a running Kit quit and reopened as the new copy, and a second run replacing the first with one copy left. The installed Catalyst opened on Home with the Kit row, and the row hid and showed the running Kit, with Home updated after each.
+- **The icon** read back from macOS for the installed app, and its bounds measured: Kit spans x 182 to 842 of 1024, the tile's 10% safe area.
+- **The desktop Kit's click**, as its process walk run on its own: with Catalyst open in Terminal and Calculator in front, it found Terminal through `login` (root's) and brought it to the front.
+- **The screen driver** now checks Home first and walks the other tabs: 22 screens at 100x45 and 60x24.
+
 ## What has not been verified
+
+- **The desktop Kit's exact-tab selection.** Terminal and iTerm2 are scripted by tty through AppleScript, which macOS asks the person to allow once. Not allowed on the development Mac, so not run; without it the terminal app still comes to the front.
+- **`catalyst update` installing the desktop Kit from a real release.** Unpacking, replacing and the shared `/Applications` case are unit tested; the first real run is the first update after the release that ships it.
+- **The release workflow's macOS job** before its first tag.
 
 - **Startup-file fixes on a real Mac, and fish.** The slips and fixes ran in Linux containers. zsh on macOS and fish's `-n` were not run.
 
