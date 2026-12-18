@@ -355,4 +355,7 @@ func TestBandKeepsAGreyLabelReadable(t *testing.T) {
 	if strings.Contains(got, "38;5;240m") || !strings.Contains(got, "38;5;250mKit") {
 		t.Fatalf("the label on the band should be the lighter grey: %q", got)
 	}
+	if got := u.Band(u.Red("95%"), 40); strings.Contains(got, "\033[31m") || !strings.Contains(got, "38;5;203m95%") {
+		t.Fatalf("red on the band should be the brighter red: %q", got)
+	}
 }
