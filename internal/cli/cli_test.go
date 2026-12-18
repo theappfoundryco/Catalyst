@@ -343,8 +343,8 @@ func TestLegacyTakesOnlyTheLinesThatJustLoadTheOldFile(t *testing.T) {
 	}
 }
 
-// shellCheck answers "SHELL -n FILE" with the real bash's verdict on FILE, which is on every machine the tests run on,
-// so the careful edit can be tested against a real parser whatever shell the file is for.
+// shellCheck answers "SHELL -n FILE" with the real bash's verdict on FILE, so the careful edit can be tested against a
+// real parser whatever shell the file is for. Alpine and Void ship without bash: tests that need its verdict call needBash.
 type shellCheck struct{ run.Runner }
 
 func (s shellCheck) Run(t time.Duration, name string, args ...string) run.Result {
@@ -352,6 +352,15 @@ func (s shellCheck) Run(t time.Duration, name string, args ...string) run.Result
 		return run.Real{}.Run(t, "bash", "-n", args[1])
 	}
 	return s.Runner.Run(t, name, args...)
+}
+
+// needBash skips a test that depends on bash judging a file. Without bash nothing can judge it, and the edit then says
+// so instead of refusing, which other tests cover.
+func needBash(t *testing.T) {
+	t.Helper()
+	if _, err := exec.LookPath("bash"); err != nil {
+		t.Skip("bash is not installed here, so no shell can say whether the file parses")
+	}
 }
 
 func carefulApp(t *testing.T) (*App, *bytes.Buffer) {
@@ -363,6 +372,7 @@ func carefulApp(t *testing.T) (*App, *bytes.Buffer) {
 }
 
 func TestCarefulEditNeverBreaksAFileTheShellAccepted(t *testing.T) {
+	needBash(t)
 	a, out := carefulApp(t)
 	rc := a.E.Path(".bashrc")
 	text := "greet() {\n  echo hi\n}\n"
@@ -379,6 +389,7 @@ func TestCarefulEditNeverBreaksAFileTheShellAccepted(t *testing.T) {
 }
 
 func TestPathAddRefusesAFileTheShellAlreadyRejects(t *testing.T) {
+	needBash(t)
 	for _, text := range []string{
 		"greet() {\n  echo hi\n}export PATH=\"$HOME/go/bin:$PATH\"\n", // the one from a real machine
 		"greet() {\n  echo hi\n",                                 // never closed
@@ -437,6 +448,7 @@ func TestCarefulEditStopsAtFoldersLinksToNothingAndFilesItCannotWrite(t *testing
 }
 
 func TestDryRunShowsTheChangeAndWritesNothing(t *testing.T) {
+	needBash(t)
 	a, out := carefulApp(t)
 	rc := a.E.Path(".bashrc")
 	put(t, rc, "alias a=b\n")
