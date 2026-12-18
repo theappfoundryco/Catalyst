@@ -34,7 +34,6 @@ func reclaimMac(t *testing.T) (*App, *bytes.Buffer, *run.Fake) {
 		"sysctl -n kern.memorystatus_vm_pressure_level": {Stdout: "1\n"},
 	}}
 	a.E.Run = f
-	a.U.DryRun = true
 	return a, out, f
 }
 
@@ -91,9 +90,14 @@ func TestReclaimJSON(t *testing.T) {
 }
 
 func TestReclaimDryRunClosesNothing(t *testing.T) {
-	a, _, f := reclaimMac(t)
-	cmdReclaim(a, []string{"quit", "Web Browser"})
-	cmdReclaim(a, []string{"stop", "90600"})
+	a, out, f := reclaimMac(t)
+	// --yes too: a dry run must win over it. Quitting goes through the fake runner, so even a broken dry run here
+	// signals nothing real. stop sends a real signal, so it is tested without --yes: with no terminal, nothing is asked.
+	cmdReclaim(a, []string{"quit", "Web Browser", "--dry-run", "--yes"})
+	cmdReclaim(a, []string{"stop", "90600", "--dry-run"})
+	if n := strings.Count(out.String(), "dry run: not asked"); n != 2 {
+		t.Errorf("%d questions were answered as a dry run, want 2:\n%s", n, out)
+	}
 	for _, c := range f.Calls {
 		if strings.HasPrefix(c, "osascript") || strings.HasPrefix(c, "kill") {
 			t.Fatalf("a dry run ran %q", c)
@@ -106,7 +110,7 @@ func TestReclaimDryRunClosesNothing(t *testing.T) {
 
 func TestReclaimRefusesWhatItWouldNotOffer(t *testing.T) {
 	a, _, _ := reclaimMac(t)
-	a.U.DryRun, a.U.Yes = false, true
+	a.U.Yes = true
 	// 88 is the system, 90300 is an app (quit, never stopped), 5 is not there.
 	for _, pid := range []string{"88", "90300", "5"} {
 		if code := cmdReclaim(a, []string{"stop", pid}); code != ExitOK || a.outcome.Changed {
