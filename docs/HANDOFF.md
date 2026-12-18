@@ -123,6 +123,12 @@ As of 0.1.0, built and run on Apple silicon macOS 15 and ARM64 Linux containers:
 - Read-only on this x86_64 Ubuntu desktop: the Docker finding named both stopped containers, their images (one with no name left) and when each stopped; the PATH finding named each repeated folder.
 - In an Ubuntu container: missing PATH folders, five broken scripts (three on their own, two under "2 more", each with why), a GitHub token and an AWS key in history (named by line and kind; none of the values in the text or `--json`), and sweep naming the folder it protected and when it was touched.
 
+### Added on 2026-12-18 (more of what fills a disk)
+
+- Clean offers the web caches Electron and Chromium apps keep in Application Support (VS Code, Slack, Discord, Chrome profiles and the rest), only for an app it can find by name and only while it is closed. Service Worker storage is never offered. System Data adds toolchain caches (Gradle, Cargo, Maven, Ivy, NuGet), Conda, Dart and Homebrew's own clean-ups, SwiftUI preview simulators, simulator caches, old device updates, opened Mail attachments, old installers in Downloads, apps not opened in six months, containers of removed apps, Adobe's media cache, and big libraries that belong to their app (Photos, Music, Podcasts, iCloud Drive, Messages, WhatsApp, Telegram, Steam, virtual machines, Android images), each locked or on its supported way out.
+- Read-only on a real Mac (macOS 15, Apple silicon): `clean --dry-run` and `system --json` found only true items, left two apps' caches alone because those apps were open, and System Data took 15 s instead of 9 s. Spotlight was partly off there, so unused apps and leftovers found nothing, which is the safe way to fail.
+- Not verified yet: a Linux run (only fake-environment tests and cross-builds), and a real removal of any new area.
+
 ## What has not been verified
 
 - **Startup-file fixes on a real Mac, and fish.** The slips and fixes ran in Linux containers. zsh on macOS and fish's `-n` were not run.
