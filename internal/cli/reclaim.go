@@ -164,7 +164,7 @@ func cmdReclaim(a *App, args []string) int {
 		case ap.Kept:
 			note = "Catalyst runs in it"
 		case a.canQuit(ap):
-			keys = append(keys, goTo("q", "quit it", "Reclaim", "reclaim", "quit", ap.Name))
+			keys = append(keys, goTo("s", "quit it", "Reclaim", "reclaim", "quit", ap.Name))
 		case !ap.Mine:
 			note = "another user's"
 		}

@@ -7,6 +7,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"regexp"
 	"strings"
 	"testing"
 	"time"
@@ -1021,4 +1022,27 @@ func homeAll(a *App) []session.Item {
 		out = append(out, t.Items...)
 	}
 	return out
+}
+
+// A row or screen key that the result screen keeps for itself is never reached: q on Reclaim went home instead of
+// quitting the app. Every key is written as a literal in a call, so reading the source finds them all.
+func TestNoKeyUsesOneTheScreenKeeps(t *testing.T) {
+	files, _ := filepath.Glob("*.go")
+	call := regexp.MustCompile(`(?:goTo|a\.page|copyKey|Key:)\(?\s*"([^"]*)"`)
+	for _, f := range files {
+		if strings.HasSuffix(f, "_test.go") {
+			continue
+		}
+		b, err := os.ReadFile(f)
+		if err != nil {
+			t.Fatal(err)
+		}
+		for _, m := range call.FindAllStringSubmatch(string(b), -1) {
+			for _, r := range session.Reserved {
+				if m[1] == r {
+					t.Errorf("%s: key %q is kept by every result screen, so this action can never run", f, r)
+				}
+			}
+		}
+	}
 }

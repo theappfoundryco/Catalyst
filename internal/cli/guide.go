@@ -571,7 +571,7 @@ func (a *App) showGuide(r doctor.Result) {
 		}})
 	}
 	if len(g.screen) > 0 {
-		*acts = append(*acts, goTo("g", g.label, g.label, g.screen...))
+		*acts = append(*acts, goTo("⏎", g.label, g.label, g.screen...)) // g is kept for the top of the page
 	}
 }
 
