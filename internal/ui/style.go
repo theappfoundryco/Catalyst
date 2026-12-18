@@ -112,6 +112,7 @@ func (u *UI) Band(row string, width int) string {
 		pad = 0
 	}
 	inner := strings.ReplaceAll(row, "\033[0m", "\033[0m"+bg)
+	inner = strings.ReplaceAll(inner, "\033[38;5;240m", "\033[38;5;250m") // a grey label is near the band's own grey, so lift it
 	return bg + "\033[38;5;75m▌\033[0m" + bg + " " + inner + strings.Repeat(" ", pad) + "\033[0m"
 }
 
