@@ -63,6 +63,7 @@ func commands() []command {
 		{"log", "[-n 20]", "everything Catalyst has changed", cmdLog},
 		{"report", "[--out FILE] [--dry-run]", "a summary of this machine to share, with your names taken out", cmdReport},
 		{"changes", "[--json]", "what changed in your tools since an earlier day", cmdChanges},
+		{"reclaim", "[stop PID | quit APP | simulators] [--dry-run] [--yes] [--json]", "what is using memory, and close what you do not need", cmdReclaim},
 		{"disk", "[--folders] [--json]", "volumes, drive health and wear", cmdDisk},
 		{"battery", "[--json]", "charge, cycles and condition", cmdBattery},
 		{"net", "[host]", "connection, DNS and latency", cmdNet},
@@ -195,7 +196,7 @@ func (a *App) homeTabs() []session.Tab {
 	catalyst = append(catalyst, item("uninstall", "Uninstall"))
 	return []session.Tab{
 		{Name: "Clean up", Items: []session.Item{item("clean", "Clean"), item("sweep", "Sweep"), item("space", "Space"), item("system", "System"), undo, item("log", "History")}},
-		{Name: "Health", Items: []session.Item{item("doctor", "Doctor"), item("status", "Status"), item("disk", "Disk"), item("battery", "Battery"), item("net", "Network"), item("startup", "Startup"), item("report", "Report")}},
+		{Name: "Health", Items: []session.Item{item("doctor", "Doctor"), item("status", "Status"), item("reclaim", "Reclaim"), item("disk", "Disk"), item("battery", "Battery"), item("net", "Network"), item("startup", "Startup"), item("report", "Report")}},
 		{Name: "Developer", Items: []session.Item{item("project", "Project"), item("ports", "Ports"), item("path", "PATH"), item("ssh", "SSH keys"), item("changes", "Changes"), item("explain", "Explain")}},
 		{Name: "Catalyst", Items: catalyst},
 	}
