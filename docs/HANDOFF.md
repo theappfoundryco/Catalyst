@@ -137,6 +137,11 @@ As of 0.1.0, built and run on Apple silicon macOS 15 and ARM64 Linux containers:
 - Read-only on a real Mac (macOS 15, Apple silicon): `clean --dry-run` and `system --json` found only true items, left two apps' caches alone because those apps were open, and System Data took 15 s instead of 9 s. Spotlight was partly off there, so unused apps and leftovers found nothing, which is the safe way to fail.
 - Not verified yet: a Linux run (only fake-environment tests and cross-builds), and a real removal of any new area.
 
+### Added on 2026-12-18 (screen fixes, startup turn-on, the installer's progress)
+- **Startup on macOS, for real, with a throwaway agent** in a temporary home (`com.example.catalyst-check`, running `/usr/bin/true`, removed afterwards): turn on, turn off, turn on again. After each step launchd's own `launchctl list` and `print-disabled` agreed with what the screen said. No item of the maintainer's was changed.
+- **Every home row at 100x45 and 60x24** with the screen driver: no highlighted row moves sideways any more, on any screen.
+- **`get.sh` in a terminal:** from GitHub through `curl | sh` on macOS 15, and from a slowed local server in Alpine (BusyBox `sh` and `wget`) and Ubuntu (dash and curl). The window was narrowed from 100 to 50 columns mid-download, and Ctrl-C mid-download left the cursor shown, exited 130 and installed nothing. Through a pipe it prints plain lines.
+
 ## What has not been verified
 
 - **Startup-file fixes on a real Mac, and fish.** The slips and fixes ran in Linux containers. zsh on macOS and fish's `-n` were not run.
@@ -157,6 +162,7 @@ As of 0.1.0, built and run on Apple silicon macOS 15 and ARM64 Linux containers:
 - **The new checks on a real Mac** (#77 to #81): a Homebrew library removed for real, python.org's Python without its certificates, Docker Desktop's real `Docker.raw`, keys kept in the macOS keychain. Covered by synthetic files and the CI runners only.
 - **Unused versions with fnm, rbenv, SDKMAN and asdf** (#86). nvm and mise were run for real in a container; the others are tested from files. Simulator runtimes are tested from a sample of `xcrun simctl runtime list -j` only.
 - **Colima's and OrbStack's VM disks.** Left out of the disk check, since their files do not show the limit.
+- **Startup for a system daemon.** Turning a daemon on or off needs sudo, so it was tested only with the fake runner. Agents in `/Library/LaunchAgents` now change in the person's own domain without a password, and were checked through the same path as a user agent.
 - **Reclaim's actions on a real machine.** `reclaim quit`, `reclaim stop` and `reclaim simulators` were run only as `--dry-run` and in tests with a fake runner. The read-only screen ran on macOS 15 (Apple silicon) in a real pseudo-terminal. Not run on Linux by hand; its parsing is tested from recorded `ps` output, including a user systemd adopting an orphan. Whether `osascript` asks for Automation permission the first time depends on the terminal app.
 - **Notarized macOS downloads.** Not done. `curl` and Homebrew do not quarantine, so `get.sh` is fine. A DMG or browser download would need it.
 

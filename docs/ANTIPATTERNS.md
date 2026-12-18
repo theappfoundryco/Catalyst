@@ -31,6 +31,7 @@ Mistakes that already happened in this project or the Mac app before it, so they
 - **Checking the environment you were started with.** A process's PATH is rarely what a new terminal gets. Ask a login shell, and tolerate whatever startup files print.
 - **Trusting SHELL and HOME to be set.** `docker exec`, cron and dev containers start programs without them. Without SHELL no login shell was asked, and without HOME history landed in the current folder. Take both from the user database.
 - **Finding a tool and calling it working.** A command can resolve and still fail. Run it.
+- **launchctl enable alone.** It only lets launchd start the item at the next login, so a turn-on looked like it did nothing. Enable and bootstrap, then read the state back. An agent in `/Library/LaunchAgents` runs in the person's own `gui/UID` domain, not in `system`.
 - **Parsing text in the user's language.** Everything runs with `LC_ALL=C`.
 
 ## Reporting
@@ -48,6 +49,10 @@ Mistakes that already happened in this project or the Mac app before it, so they
 - **A question after a long step has started.** Ask first, then work.
 - **A count with nothing behind it.** "2 stopped Docker containers" left people trying to remember which two. A finding names what it counts with `List` (the first few in the report, every one on its screen and in `--json`) and the tool's own command to look with `See`. Secrets stay line numbers and kinds only.
 - **A dry run that is only a promise.** `--dry-run` works the same on every command because it lives in `ui.Ask`: a dry run answers every question no, without asking, whatever `--yes` says. A change with no question in front of it must check `u.DryRun` itself, and a no from a dry run is never remembered as the person's answer.
+- **A row key the screen keeps for itself.** Reclaim offered q to quit an app, and q left the screen instead, every time. `session.Reserved` lists the keys a result screen keeps, and a test fails if any action uses one.
+- **Taking an indent off by bytes.** A line that starts with a colour code does not start with two spaces, so the cursor's bar was added on top and the row jumped sideways when selected. Use `ui.Unindent`, which looks past colour codes.
+- **A setting that changes only next time.** Kit turned on in Settings stayed off on the home screen until Catalyst was opened again. A switch changes what is on screen at once.
+- **A still screen during a slow read.** Network waited 4 seconds for macOS to describe the Wi-Fi with nothing moving, and the installer said "Downloading" once and went quiet. Anything slower than a moment gets a spinner, and a download gets a bar.
 - **A result you can only read.** A finding, a port or a folder on screen should offer what you would do next: details, open it, copy it, fix it. Rows carry their own keys, and Esc returns to the screen they came from, measured again if something changed.
 - **A list and a prompt on one screen.** 0.1.0 showed a list you could arrow through with a box to type in, and Enter only obeyed the box. Pick one way to choose. The session is a list.
 - **Kit on every screen.** Repeated Kits stacked up the scrollback and meant nothing. Kit is drawn once, on the home screen, and reacts there.
