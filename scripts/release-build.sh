@@ -11,7 +11,20 @@ for target in darwin/arm64 darwin/amd64 linux/arm64 linux/amd64; do
   work="$(mktemp -d)"
   CGO_ENABLED=0 GOOS="$os" GOARCH="$arch" go build -trimpath -ldflags "-s -w -X github.com/theappfoundryco/catalyst/internal/version.Version=${tag#v}" -o "$work/catalyst" ./cmd/catalyst
   cp LICENSE README.md "$work/"
-  tar -C "$work" -czf "dist/catalyst_${os}_${arch}.tar.gz" catalyst LICENSE README.md
+  files=(catalyst LICENSE README.md)
+  # The desktop Kit is built on a Mac (scripts/build-desk.sh) and rides along in both Mac archives. The release
+  # workflow sets NEED_DESK, so a release can never go out without it; a build by hand only warns.
+  if [ "$os" = darwin ]; then
+    if [ -d ".cache/desk/Catalyst Kit.app" ]; then
+      cp -R ".cache/desk/Catalyst Kit.app" "$work/"
+      files+=("Catalyst Kit.app")
+    elif [ -n "${NEED_DESK:-}" ]; then
+      echo "The desktop Kit was not built (.cache/desk/Catalyst Kit.app)" >&2; exit 1
+    else
+      echo "Note: the Mac archives have no desktop Kit. Run make desk first to include it." >&2
+    fi
+  fi
+  tar -C "$work" -czf "dist/catalyst_${os}_${arch}.tar.gz" "${files[@]}"
   rm -rf "$work"
 done
 cd dist

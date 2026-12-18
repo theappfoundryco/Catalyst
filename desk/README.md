@@ -6,7 +6,9 @@ Kit, sitting on the bottom edge of your screen. Click it to open Catalyst in a n
 - **Nothing hidden.** Open at Login goes through macOS's own Login Items, so it shows in System Settings, General, Login Items, where you can turn it off. It reads nothing from the network.
 - **Same Kit.** `Sprites.swift` is generated from `internal/kit` by `go run ./desk/gen`, and a test fails if they drift apart.
 
-Build it on a Mac with Xcode's command line tools (macOS 13 or later):
+It comes with Catalyst on every Mac: the installer and `catalyst update` put it in `~/Applications` (or replace the copy in `/Applications`), and it waits there until you show it from Catalyst's home screen. Its icon is drawn from the same pixels by `go run ./desk/gen -icon DIR`.
+
+To build it yourself on a Mac with Xcode's command line tools (macOS 13 or later):
 
 ```bash
 make desk                    # builds .cache/desk/Catalyst Kit.app
