@@ -542,7 +542,7 @@ func TestEveryCommandIsReachableFromTheList(t *testing.T) {
 			}
 		}
 	}
-	walk(a.homeItems())
+	walk(homeAll(a))
 	// legacy appears only where the old app left something. why takes a name and completion writes a script, and anything
 	// with arguments belongs in the shell (why is a key on PATH's hidden tools instead).
 	skip := map[string]bool{"help": true, "version": true, "legacy": true, "setup": true, "why": true, "completion": true}
@@ -556,11 +556,9 @@ func TestEveryCommandIsReachableFromTheList(t *testing.T) {
 func TestOldAppRowOnlyWhenItLeftSomething(t *testing.T) {
 	a, _ := testApp(t, "darwin")
 	row := func() bool {
-		for _, it := range a.homeItems() {
-			for _, s := range it.Sub {
-				if s.Args[0] == "legacy" {
-					return true
-				}
+		for _, it := range homeAll(a) {
+			if it.Args[0] == "legacy" {
+				return true
 			}
 		}
 		return false
@@ -629,7 +627,7 @@ func TestNoCommandDrawsKit(t *testing.T) {
 }
 
 func undoRow(a *App) session.Item {
-	for _, it := range a.homeItems() {
+	for _, it := range homeAll(a) {
 		if it.Name == "Undo" {
 			return it
 		}
@@ -1015,3 +1013,12 @@ func TestPathRemoveSaysWhatElseNewTerminalsWouldLose(t *testing.T) {
 }
 
 func must(b []byte, _ error) []byte { return b }
+
+// homeAll is every row on the home screen, tab after tab.
+func homeAll(a *App) []session.Item {
+	var out []session.Item
+	for _, t := range a.homeTabs() {
+		out = append(out, t.Items...)
+	}
+	return out
+}

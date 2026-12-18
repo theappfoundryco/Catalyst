@@ -34,6 +34,12 @@ type Item struct {
 	Sub        []Item
 }
 
+// Tab is one group of rows on the home screen. Left and right move between tabs.
+type Tab struct {
+	Name  string
+	Items []Item
+}
+
 // Header is what sits at the top of the home screen.
 type Header struct {
 	Mood  string // Kit's reaction to what just happened. Empty means idle, which moves
@@ -80,7 +86,7 @@ type Outcome struct {
 // Config is everything a session needs.
 type Config struct {
 	UI     *ui.UI
-	Items  func() []Item // read again after every command, since what just ran can change a row
+	Tabs   func() []Tab // the home screen, read again after every command, since what just ran can change a row
 	Header func() Header
 	Run    func(args []string) Outcome
 	First  []string // a command to run once before the home screen, such as the first-run welcome
@@ -232,26 +238,77 @@ func fitRows(lines []string, at, room int) []string {
 }
 
 // frame builds a whole screen: top, list, keys. It never uses the window's last row, because writing there scrolls it.
-func frame(u *ui.UI, p *Picker, top func(withKit bool) []string, foot []string, cols, rows int) []string {
+// bar is the tab bar, kept even when the window is too short for the top, since it says where the list is.
+func frame(u *ui.UI, p *Picker, top func(withKit bool) []string, bar, foot []string, cols, rows int) []string {
 	if rows <= 0 {
 		rows = 24
 	}
 	list, at := p.rows(u, cols)
 	foot = append([]string{""}, foot...)
 	head := top(true)
-	if len(head)+1+len(list)+len(foot) > rows-1 {
+	if len(head)+1+len(bar)+len(list)+len(foot) > rows-1 {
 		head = top(false)
 	}
-	room := rows - 1 - len(head) - 1 - len(foot)
+	room := rows - 1 - len(head) - 1 - len(bar) - len(foot)
 	if room < 3 { // a tiny window: the list and the keys matter most
-		head, room = nil, rows-1-len(foot)
+		head, room = nil, rows-1-len(bar)-len(foot)
+	}
+	if room < 2 && len(bar) > 0 && bar[len(bar)-1] == "" { // then the blank under the tabs
+		bar, room = bar[:len(bar)-1], room+1
+	}
+	if room < 1 { // and in the smallest, the tabs themselves: left and right still move between them
+		room += len(bar)
+		bar = nil
 	}
 	out := append([]string{}, head...)
 	if len(head) > 0 {
 		out = append(out, "")
 	}
+	out = append(out, bar...)
 	out = append(out, fitRows(list, at, room)...)
 	return append(out, foot...)
+}
+
+// tabBar draws the tab names with the current one lit and underlined, then a blank line. A window too narrow for every
+// name shows only the current one and where it is among them.
+func tabBar(u *ui.UI, tabs []Tab, cur, cols int) []string {
+	if len(tabs) < 2 {
+		return nil
+	}
+	const gap = "    "
+	width := 2
+	for i, t := range tabs {
+		if i > 0 {
+			width += len(gap)
+		}
+		width += ui.Visible(t.Name)
+	}
+	if width > cols-2 {
+		line := "  " + u.Faint("‹ ") + u.Accent(u.Bold(tabs[cur].Name)) + u.Faint(fmt.Sprintf(" %d of %d ›", cur+1, len(tabs)))
+		return []string{ui.Fit(line, cols-1), ""}
+	}
+	var names, under strings.Builder
+	names.WriteString("  ")
+	under.WriteString("  ")
+	for i, t := range tabs {
+		if i > 0 {
+			names.WriteString(gap)
+			under.WriteString(gap)
+		}
+		w := ui.Visible(t.Name)
+		switch {
+		case i == cur && u.Color:
+			names.WriteString(u.Accent(u.Bold(t.Name)))
+			under.WriteString(u.Accent(strings.Repeat("─", w)))
+		case i == cur:
+			names.WriteString(t.Name)
+			under.WriteString(strings.Repeat("─", w))
+		default:
+			names.WriteString(u.Dim(t.Name))
+			under.WriteString(strings.Repeat(" ", w))
+		}
+	}
+	return []string{names.String(), strings.TrimRight(under.String(), " "), ""}
 }
 
 // waitKey waits for a key press, up to the timeout, and returns what was read. It reads nothing unless a key is ready.
@@ -289,10 +346,17 @@ type runner struct {
 	armed    time.Time // when Ctrl-C was pressed once; a second press soon after leaves
 	farewell []string  // last words that must outlive the separate screen, such as "Catalyst is gone."
 	restart  string    // the program to become when the session ends, after an update
+	tab      int       // the home screen's tab, kept while a command runs
 	born     time.Time
 }
 
 const twice = 2 * time.Second
+
+// The mouse reports only button presses, in the SGR form, which ui.Keys reads as up and down for the wheel.
+const (
+	mouseOn  = "\033[?1000h\033[?1006h"
+	mouseOff = "\033[?1006l\033[?1000l"
+)
 
 func (s *runner) clear()      { fmt.Fprint(s.u.Out, "\033[H\033[2J") }
 func (s *runner) hideCursor() { fmt.Fprint(s.u.Out, "\033[?25l") }
@@ -379,9 +443,26 @@ func (s *runner) glow() float64 {
 // list shows one list until the person leaves it. It returns false when the whole session should end.
 func (s *runner) list(items []Item, title string) bool {
 	u := s.u
+	home := title == ""
+	var tabs []Tab
+	curs := map[int]int{} // where the cursor was in each tab, so going back to one finds it as it was
+	if home {
+		tabs = s.c.Tabs()
+		if s.tab >= len(tabs) {
+			s.tab = 0
+		}
+		if len(tabs) > 0 {
+			items = tabs[s.tab].Items
+		}
+	}
 	p := &Picker{Items: items}
 	p.Settle()
-	home := title == ""
+	switchTab := func(to int) {
+		curs[s.tab] = p.Cur
+		s.tab = (to%len(tabs) + len(tabs)) % len(tabs)
+		p.Items, p.Cur = tabs[s.tab].Items, curs[s.tab]
+		p.Settle()
+	}
 	frameNo := 0
 	lastMove := time.Now()
 	wasArmed := false
@@ -405,10 +486,12 @@ func (s *runner) list(items []Item, title string) bool {
 			return headerLines(u, s.header, mood, withKit && u.Mascot && cols >= minForKit, cols)
 		}
 		foot := s.footer("↑↓", "move", "⏎", "open", "esc", "back", "ctrl-c", "exit")
+		var bar []string
 		if home {
-			foot = s.footer("↑↓", "move", "⏎", "open", "ctrl-c", "exit")
+			foot = s.footer("←→", "tabs", "↑↓", "move", "⏎", "open", "ctrl-c", "exit")
+			bar = tabBar(u, tabs, s.tab, cols)
 		}
-		s.paint(frame(u, p, top, foot, cols, rows))
+		s.paint(frame(u, p, top, bar, foot, cols, rows))
 	}
 	s.clear()
 	s.hideCursor()
@@ -436,6 +519,19 @@ func (s *runner) list(items []Item, title string) bool {
 			if k == "eof" {
 				return false
 			}
+			if home && len(tabs) > 1 {
+				switch {
+				case k == "right" || k == "tab" || k == "l":
+					switchTab(s.tab + 1)
+					continue
+				case k == "left" || k == "shift-tab" || k == "h":
+					switchTab(s.tab - 1)
+					continue
+				case len(k) == 1 && k[0] >= '1' && int(k[0]-'0') <= len(tabs):
+					switchTab(int(k[0] - '1'))
+					continue
+				}
+			}
 			switch p.Key(k) {
 			case Quit:
 				if s.ctrlC() {
@@ -459,7 +555,11 @@ func (s *runner) list(items []Item, title string) bool {
 				}
 				s.header = s.c.Header() // what just ran may have changed the health, or given Kit something to react to
 				if home {
-					p.Items = s.c.Items()
+					tabs = s.c.Tabs()
+					if s.tab >= len(tabs) {
+						s.tab = 0
+					}
+					p.Items = tabs[s.tab].Items
 					p.Settle()
 				}
 				cols, rows = u.Width(), u.Height()
@@ -514,7 +614,11 @@ func (s *runner) exec(name string, args []string, quiet bool) *page {
 	s.tee.copy = copy
 	u.Echo = func(typed string) { copy.Write([]byte(typed)) }
 	u.Marks = true
+	// A command can ask a question or hand the terminal to sudo, which must get plain keys, so the mouse is let go while
+	// it runs.
+	fmt.Fprint(s.term, mouseOff)
 	out := s.c.Run(args)
+	fmt.Fprint(s.term, mouseOn)
 	u.Marks = false
 	s.tee.copy, u.Echo, s.tee.mute = io.Discard, nil, false
 	body, marks := copy.Page()
@@ -838,8 +942,10 @@ func Run(c Config) int {
 	s := &runner{c: c, u: u, term: real, tee: &tee{term: real, copy: io.Discard}, fd: int(u.In.Fd()), born: time.Now()}
 	u.Out = ui.Squeeze(s.tee) // commands each open and close with a blank line; on one screen, one is enough
 	u.Margin = 1
-	leave := func() { fmt.Fprint(real, "\033[?25h\033[?1049l") }
-	fmt.Fprint(real, "\033[?1049h")
+	leave := func() { fmt.Fprint(real, mouseOff+"\033[?25h\033[?1049l") }
+	// The wheel comes to the session as up and down, instead of scrolling the terminal back into the history behind the
+	// separate screen, which Terminal.app otherwise allows.
+	fmt.Fprint(real, "\033[?1049h"+mouseOn)
 	// A command waiting on a question reads a normal line, where Ctrl-C is a signal rather than a key. Put the terminal
 	// back before going, or the shell would be left on the separate screen with no cursor.
 	sigs := make(chan os.Signal, 1)
@@ -856,7 +962,7 @@ func Run(c Config) int {
 	}()
 	if c.First == nil || s.run("Welcome", c.First) {
 		s.header = c.Header()
-		s.list(c.Items(), "")
+		s.list(nil, "")
 	}
 	leave()
 	u.Out, u.Margin = real, 0

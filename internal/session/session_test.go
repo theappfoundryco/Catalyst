@@ -95,7 +95,7 @@ func TestFrameFitsAtEverySize(t *testing.T) {
 		p := &Picker{Items: bigList(long), Cur: 9}
 		lines := frame(u, p, func(withKit bool) []string {
 			return headerLines(u, header(long), kit.Idle, withKit && cols >= minForKit, cols)
-		}, u.KeyBar("↑↓", "move", "⏎", "open", "ctrl-c", "exit"), cols, rows)
+		}, tabBar(u, []Tab{{Name: "Clean up"}, {Name: "Health"}, {Name: "Developer"}, {Name: "Catalyst"}}, 1, cols), u.KeyBar("↑↓", "move", "⏎", "open", "ctrl-c", "exit"), cols, rows)
 		limit := rows - 1
 		if rows == 0 {
 			limit = 23
@@ -140,11 +140,11 @@ func TestShortWindowDropsKitBeforeTheList(t *testing.T) {
 		kitUsed = withKit
 		return headerLines(u, header("x"), kit.Idle, withKit, 80)
 	}
-	frame(u, p, top, u.KeyBar("k", "keys"), 80, 16)
+	frame(u, p, top, nil, u.KeyBar("k", "keys"), 80, 16)
 	if kitUsed {
 		t.Fatal("kept Kit in a window too short for it")
 	}
-	frame(u, p, top, u.KeyBar("k", "keys"), 80, 40)
+	frame(u, p, top, nil, u.KeyBar("k", "keys"), 80, 40)
 	if !kitUsed {
 		t.Fatal("dropped Kit with plenty of room")
 	}
@@ -243,5 +243,35 @@ func TestRowsComeInTheOrderTheyArePrinted(t *testing.T) {
 	rs := p.rows()
 	if len(rs) != 2 || rs[0].row.ID != 1 || rs[1].row.ID != 2 {
 		t.Fatalf("%+v", rs) // row 9 was never printed, so it is not a row
+	}
+}
+
+// The tab bar lights the current tab and underlines exactly it, and a narrow window shows only the current one.
+func TestTabBar(t *testing.T) {
+	u := ui.Plain(&bytes.Buffer{}, 80)
+	tabs := []Tab{{Name: "Clean up"}, {Name: "Health"}, {Name: "Developer"}, {Name: "Catalyst"}}
+	got := tabBar(u, tabs, 1, 80)
+	if len(got) != 3 || !strings.Contains(got[0], "Health") {
+		t.Fatalf("%q", got)
+	}
+	plain0, plain1 := got[0], got[1]
+	at := strings.Index(plain0, "Health")
+	if strings.Index(plain1, "─") != at || strings.Count(plain1, "─") != len("Health") {
+		t.Fatalf("the line is not under the current tab:\n%s\n%s", plain0, plain1)
+	}
+	narrow := tabBar(u, tabs, 2, 30)
+	if !strings.Contains(narrow[0], "Developer") || strings.Contains(narrow[0], "Health") {
+		t.Fatalf("%q", narrow)
+	}
+	if tabBar(u, tabs[:1], 0, 80) != nil {
+		t.Fatal("one tab needs no bar")
+	}
+}
+
+// The wheel reaches the list as up and down, and every other mouse event is dropped, so a click never acts.
+func TestWheelIsUpAndDown(t *testing.T) {
+	got := ui.Keys([]byte("\x1b[<64;10;5M\x1b[<65;10;5M\x1b[<0;10;5M\x1b[<0;10;5m\x1b[Z"))
+	if strings.Join(got, ",") != "up,down,shift-tab" {
+		t.Fatal(got)
 	}
 }

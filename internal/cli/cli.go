@@ -142,7 +142,7 @@ func (a *App) dispatch(args []string) int {
 func (a *App) session() int {
 	a.inSession = true
 	return session.Run(session.Config{
-		UI: a.U, Items: a.homeItems, Header: a.header,
+		UI: a.U, Tabs: a.homeTabs, Header: a.header,
 		Run: func(args []string) session.Outcome {
 			a.outcome, a.reaction, a.rowID = session.Outcome{}, reaction{}, 0
 			if len(args) == 2 && args[0] == "__page" {
@@ -170,45 +170,34 @@ func (a *App) first() []string {
 // systemHelpLinux replaces the System line off a Mac, where nothing is called System Data.
 const systemHelpLinux = "system caches and logs, and what can safely go"
 
-// homeItems is the list on the home screen. The most-used things come first, and what is rare waits under More.
-func (a *App) homeItems() []session.Item {
+// homeTabs is the home screen: four tabs, each holding what belongs together, the most used first in each.
+func (a *App) homeTabs() []session.Tab {
 	helps := map[string]string{}
 	for _, c := range commands() {
 		helps[c.Name] = strings.TrimPrefix(c.Help, "your PATH: ") // the row is already called PATH
 	}
-	item := func(name, label string, gap bool) session.Item {
-		return session.Item{Name: label, Help: helps[name], Args: []string{name}, Gap: gap}
-	}
-	more := []session.Item{item("log", "History", false), item("changes", "Changes", false), item("explain", "Explain", false), item("report", "Report", false), item("config", "Settings", false), item("helpers", "Helpers", false), item("update", "Update", false), item("uninstall", "Uninstall", false)}
-	if a.oldAppPresent() {
-		more = append(more, item("legacy", "Old app", false))
-	}
 	if !a.E.Mac() {
 		helps["system"] = systemHelpLinux
 	}
-	undo := item("undo", "Undo", false)
+	item := func(name, label string) session.Item {
+		return session.Item{Name: label, Help: helps[name], Args: []string{name}}
+	}
+	undo := item("undo", "Undo")
 	if last := a.Journal.LastUndoable(); len(last) == 0 {
 		undo.Help, undo.Disabled = "nothing to undo yet", true
 	} else {
 		undo.Detail = a.lastChange(last)
 	}
-	return []session.Item{
-		item("doctor", "Doctor", false),
-		item("project", "Project", false),
-		item("sweep", "Sweep", false),
-		item("clean", "Clean", false),
-		item("status", "Status", false),
-		item("space", "Space", false),
-		item("system", "System", false),
-		undo,
-		item("disk", "Disk", false),
-		item("battery", "Battery", false),
-		item("net", "Network", false),
-		item("ports", "Ports", false),
-		item("startup", "Startup", false),
-		item("ssh", "SSH keys", false),
-		item("path", "PATH", false),
-		{Name: "More", Help: "history, what changed, explain an error, report, settings, helpers, update, uninstall", Gap: true, Sub: more},
+	catalyst := []session.Item{item("config", "Settings"), item("helpers", "Helpers"), item("update", "Update")}
+	if a.oldAppPresent() {
+		catalyst = append(catalyst, item("legacy", "Old app"))
+	}
+	catalyst = append(catalyst, item("uninstall", "Uninstall"))
+	return []session.Tab{
+		{Name: "Clean up", Items: []session.Item{item("clean", "Clean"), item("sweep", "Sweep"), item("space", "Space"), item("system", "System"), undo, item("log", "History")}},
+		{Name: "Health", Items: []session.Item{item("doctor", "Doctor"), item("status", "Status"), item("disk", "Disk"), item("battery", "Battery"), item("net", "Network"), item("startup", "Startup"), item("report", "Report")}},
+		{Name: "Developer", Items: []session.Item{item("project", "Project"), item("ports", "Ports"), item("path", "PATH"), item("ssh", "SSH keys"), item("changes", "Changes"), item("explain", "Explain")}},
+		{Name: "Catalyst", Items: catalyst},
 	}
 }
 
