@@ -7,7 +7,8 @@ go run ./desk/gen
 APP=".cache/desk/Catalyst Kit.app"
 rm -rf "$APP"
 mkdir -p "$APP/Contents/MacOS"
-VERSION=$(git describe --tags --abbrev=0 2>/dev/null | sed 's/^v//' || echo 0.0.0)
+VERSION=$(git describe --tags --abbrev=0 2>/dev/null | sed 's/^v//')
+VERSION=${VERSION:-0.0.0}
 cat > "$APP/Contents/Info.plist" <<PLIST
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">

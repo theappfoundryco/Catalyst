@@ -8,12 +8,15 @@ import ServiceManagement
 let maxW = sprites.values.map { $0.map(\.count).max() ?? 0 }.max() ?? 0
 let maxH = sprites.values.map(\.count).max() ?? 0
 
+@MainActor
 final class KitView: NSView {
     var mood = "idle" { didSet { if mood != oldValue { needsDisplay = true } } }
     var scale: CGFloat = 4
     var onClick: () -> Void = {}
     private var pressed: NSPoint?
+    private var startFrame: NSRect = .zero
     private var dragged = false
+    private var lastOpen = Date.distantPast
     private var tracking: NSTrackingArea?
     var hovering = false
 
@@ -45,32 +48,43 @@ final class KitView: NSView {
 
     override func mouseDown(with event: NSEvent) {
         pressed = NSEvent.mouseLocation
+        startFrame = window?.frame ?? .zero
         dragged = false
     }
 
-    // Kit can be dragged along the bottom edge. It stays on the floor.
+    // Kit can be dragged along the bottom edge of any screen. It stays on the floor of the screen under the pointer.
     override func mouseDragged(with event: NSEvent) {
         guard let start = pressed, let win = window else { return }
         let now = NSEvent.mouseLocation
-        if !dragged && abs(now.x - start.x) < 3 { return }
+        if !dragged && hypot(now.x - start.x, now.y - start.y) < 3 { return }
         dragged = true
-        var f = win.frame
+        var f = startFrame
         f.origin.x += now.x - start.x
-        pressed = now
-        win.setFrame(clamp(f, win.screen ?? NSScreen.main), display: true)
+        win.setFrame(clamp(f, screen(at: now)), display: true)
     }
 
     override func mouseUp(with event: NSEvent) {
         if dragged {
             if let x = window?.frame.origin.x { UserDefaults.standard.set(Double(x), forKey: "x") }
-        } else {
+        } else if Date().timeIntervalSince(lastOpen) > 1.5 { // a double-click opens one window, not two
+            lastOpen = Date()
             onClick()
         }
         pressed = nil
     }
 }
 
-func clamp(_ f: NSRect, _ screen: NSScreen?) -> NSRect {
+// The screen holding a point, or the main one.
+@MainActor func screen(at p: NSPoint) -> NSScreen? {
+    NSScreen.screens.first { $0.frame.minX <= p.x && p.x < $0.frame.maxX && $0.frame.minY <= p.y && p.y <= $0.frame.maxY } ?? NSScreen.main
+}
+
+// The screen whose width holds this x, so a Kit left on a second display goes back to it.
+@MainActor func screen(forX x: CGFloat) -> NSScreen? {
+    NSScreen.screens.first { $0.frame.minX <= x && x < $0.frame.maxX } ?? NSScreen.main
+}
+
+@MainActor func clamp(_ f: NSRect, _ screen: NSScreen?) -> NSRect {
     guard let v = screen?.visibleFrame else { return f }
     var r = f
     r.origin.x = min(max(r.origin.x, v.minX), v.maxX - r.width)
@@ -78,6 +92,7 @@ func clamp(_ f: NSRect, _ screen: NSScreen?) -> NSRect {
     return r
 }
 
+@MainActor
 final class App: NSObject, NSApplicationDelegate, NSMenuDelegate {
     var panel: NSPanel!
     let view = KitView()
@@ -103,21 +118,21 @@ final class App: NSObject, NSApplicationDelegate, NSMenuDelegate {
         schedule()
     }
 
-    // The bottom edge of the main screen, above the Dock, where it was left last time.
+    // The bottom edge of the screen it was left on, above the Dock, where it was left last time.
     @objc func place() {
-        let screen = NSScreen.main
         let size = NSSize(width: CGFloat(maxW) * view.scale, height: CGFloat(maxH) * view.scale)
-        let v = screen?.visibleFrame ?? .zero
-        let saved = UserDefaults.standard.object(forKey: "x") as? Double
-        let x = saved.map { CGFloat($0) } ?? (v.maxX - size.width - 24)
-        panel.setFrame(clamp(NSRect(origin: NSPoint(x: x, y: v.minY), size: size), screen), display: true)
+        let saved = (UserDefaults.standard.object(forKey: "x") as? Double).map { CGFloat($0) }
+        let target = saved.map { screen(forX: $0) } ?? NSScreen.main
+        let v = target?.visibleFrame ?? .zero
+        let x = saved ?? (v.maxX - size.width - 24)
+        panel.setFrame(clamp(NSRect(origin: NSPoint(x: x, y: v.minY), size: size), target), display: true)
         view.frame = NSRect(origin: .zero, size: size)
         view.needsDisplay = true
     }
 
     // One timer, a few times a minute: blink, sometimes wag, and sleep while nobody is at the Mac.
     func schedule() {
-        let t = Timer(timeInterval: 7, repeats: true) { [weak self] _ in self?.tick() }
+        let t = Timer(timeInterval: 7, repeats: true) { [weak self] _ in MainActor.assumeIsolated { self?.tick() } }
         t.tolerance = 2
         RunLoop.main.add(t, forMode: .common)
         timer = t
@@ -202,11 +217,17 @@ final class App: NSObject, NSApplicationDelegate, NSMenuDelegate {
         let home = fm.homeDirectoryForCurrentUser.path
         let found = [home + "/.local/bin/catalyst", "/opt/homebrew/bin/catalyst", "/usr/local/bin/catalyst"].first { fm.isExecutableFile(atPath: $0) }
         guard let bin = found else {
+            let install = "curl -fsSL https://raw.githubusercontent.com/theappfoundryco/catalyst/main/get.sh | sh"
             let a = NSAlert()
             a.messageText = "Catalyst is not installed"
-            a.informativeText = "Install it in a terminal with:\n\ncurl -fsSL https://raw.githubusercontent.com/theappfoundryco/catalyst/main/get.sh | sh"
+            a.informativeText = "Install it in a terminal with:\n\n" + install
+            a.addButton(withTitle: "Copy Command")
+            a.addButton(withTitle: "Close")
             NSApp.activate(ignoringOtherApps: true)
-            a.runModal()
+            if a.runModal() == .alertFirstButtonReturn {
+                NSPasteboard.general.clearContents()
+                NSPasteboard.general.setString(install, forType: .string)
+            }
             return
         }
         let dir = fm.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0].appendingPathComponent("Catalyst Kit")
@@ -223,8 +244,10 @@ final class App: NSObject, NSApplicationDelegate, NSMenuDelegate {
     }
 }
 
-let app = NSApplication.shared
-let delegate = App()
-app.delegate = delegate
-app.setActivationPolicy(.accessory)
-app.run()
+MainActor.assumeIsolated {
+    let app = NSApplication.shared
+    let delegate = App() // the app holds its delegate weakly; this lives as long as run does
+    app.delegate = delegate
+    app.setActivationPolicy(.accessory)
+    app.run()
+}
