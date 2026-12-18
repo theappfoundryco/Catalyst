@@ -112,6 +112,9 @@ func (u *UI) Band(row string, width int) string {
 		pad = 0
 	}
 	inner := strings.ReplaceAll(row, "\033[0m", "\033[0m"+bg)
+	// The band is grey, so the colours that sit closest to it are lifted: the grey of labels, and the terminal's red,
+	// which is dark in most themes (a full disk's bar on Disk).
+	inner = strings.NewReplacer("\033[38;5;240m", "\033[38;5;250m", "\033[31m", "\033[38;5;203m").Replace(inner)
 	return bg + "\033[38;5;75m▌\033[0m" + bg + " " + inner + strings.Repeat(" ", pad) + "\033[0m"
 }
 
