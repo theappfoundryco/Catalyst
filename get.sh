@@ -1,7 +1,8 @@
 #!/bin/sh
 # One-line install: downloads the newest release for this machine, checks it, and puts it in ~/.local/bin.
 #   curl -fsSL https://raw.githubusercontent.com/theappfoundryco/catalyst/main/get.sh | sh
-# Nothing else is needed: no Python, no git, no Xcode. Nothing outside ~/.local/bin changes without asking.
+# Nothing else is needed: no Python, no git, no Xcode. On a Mac the desktop Kit app goes in ~/Applications, where
+# it waits until it is shown from Catalyst's home screen. Nothing else outside ~/.local/bin changes without asking.
 # At a terminal it opens Catalyst when it finishes. In a script or CI it only installs.
 # Environment: CATALYST_DIR (folder, default ~/.local/bin), CATALYST_VERSION (for example v0.1.0, default the newest),
 #              CATALYST_BASE (another download address, for testing), CATALYST_NO_OPEN (any value: install without opening)
@@ -112,7 +113,9 @@ from="github.com/$REPO"
 [ -n "${CATALYST_BASE:-}" ] && from="$CATALYST_BASE"
 printf '\n  %sCatalyst%s%s%s\n' "$B" "$R" "${version:+ ${version#v}}" "$D  for $where$R"
 printf '  %s%s from %s%s\n' "$D" "$name" "$from" "$R"
-printf '  %sinto %s%s\n\n' "$D" "$(printf '%s' "$DIR" | sed "s#^$HOME#~#")" "$R"
+printf '  %sinto %s%s\n' "$D" "$(printf '%s' "$DIR" | sed "s#^$HOME#~#")" "$R"
+[ "$os" = darwin ] && printf '  %swith the desktop Kit, into ~/Applications%s\n' "$D" "$R"
+printf '\n'
 
 download "$base/$name" "$work/$name" "Downloading" "$total" || stop "Could not download $base/$name. Check the connection and run this again."
 download "$base/SHA256SUMS" "$work/SHA256SUMS" "Checking" 0 || stop "Could not download the checksums, so nothing was installed."
@@ -131,6 +134,27 @@ mv "$work/catalyst" "$DIR/catalyst.new"
 chmod 755 "$DIR/catalyst.new"
 mv "$DIR/catalyst.new" "$DIR/catalyst"  # a rename, so a running copy is never left half written
 ok "Installed $("$DIR/catalyst" --version) in $DIR"
+# The desktop Kit, on a Mac. A copy already in /Applications is replaced where it is, and a running Kit is reopened
+# as the new one. The old copy is Catalyst's own app, so it is replaced like the program above, not put in the Trash.
+if [ "$os" = darwin ] && tar -xzf "$work/$name" -C "$work" "Catalyst Kit.app" 2>/dev/null && [ -d "$work/Catalyst Kit.app" ]; then
+  apps="$HOME/Applications"
+  if [ -d "/Applications/Catalyst Kit.app" ] && [ -w "/Applications" ]; then apps="/Applications"; fi
+  was_running=""
+  if pgrep -x "Catalyst Kit" >/dev/null 2>&1; then
+    was_running=1
+    pkill -x "Catalyst Kit" 2>/dev/null || true
+    sleep 1
+  fi
+  mkdir -p "$apps"
+  if [ -d "$apps/Catalyst Kit.app" ]; then mv "$apps/Catalyst Kit.app" "$work/old-kit.app"; fi
+  if mv "$work/Catalyst Kit.app" "$apps/Catalyst Kit.app"; then
+    ok "Installed the desktop Kit in $(printf '%s' "$apps" | sed "s#^$HOME#~#")"
+    if [ -n "$was_running" ]; then open "$apps/Catalyst Kit.app" 2>/dev/null || true; fi
+  else
+    if [ -d "$work/old-kit.app" ]; then mv "$work/old-kit.app" "$apps/Catalyst Kit.app"; fi
+    printf '  %sCould not install the desktop Kit. Catalyst itself is installed.%s\n' "$D" "$R"
+  fi
+fi
 # kit is a shorter name for the same program: a link, made only when nothing else is already called kit.
 if [ ! -e "$DIR/kit" ] && [ ! -L "$DIR/kit" ] && ! command -v kit >/dev/null 2>&1; then
   ln -s catalyst "$DIR/kit" && ok "You can type kit as well as catalyst"

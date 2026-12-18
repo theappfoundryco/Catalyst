@@ -116,9 +116,10 @@ func cmdUpdate(a *App, args []string) int {
 	}
 	name := fmt.Sprintf("catalyst_%s_%s.tar.gz", a.E.OS, a.E.Arch)
 	base := "https://github.com/" + version.Repo + "/releases/download/" + tag + "/"
-	var bin []byte
+	var bin, archive []byte
 	if err := u.Step("Downloading "+tag, "Downloaded and verified "+tag, func(*ui.Spinner) (string, error) {
-		archive, err := fetch(base+name, 200<<20)
+		var err error
+		archive, err = fetch(base+name, 200<<20)
 		if err != nil {
 			return "", err
 		}
@@ -145,6 +146,13 @@ func cmdUpdate(a *App, args []string) int {
 		return ExitFailed
 	}
 	u.Ok("Now on " + tag)
+	if a.E.Mac() {
+		if where, err := a.deskFromArchive(archive); err != nil {
+			u.Warn("Catalyst is updated, but the desktop Kit could not be: " + err.Error())
+		} else if where != "" {
+			u.Ok("The desktop Kit is updated too, in " + a.E.Tilde(filepath.Dir(where)))
+		}
+	}
 	if a.linkKit(self) == kitAdded {
 		u.Ok("You can also type kit now.")
 	}
