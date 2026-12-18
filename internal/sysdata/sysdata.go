@@ -266,6 +266,7 @@ func Scan(e *host.Env, sys *space.System, size Measure) Report {
 			}
 		}
 	}
+	out = append(out, moreAreas(e, size)...)
 	out = append(out, versionAreas(e, size)...)
 	sort.SliceStable(out, func(i, j int) bool {
 		if out[i].Way != out[j].Way {
