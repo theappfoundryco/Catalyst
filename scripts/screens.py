@@ -31,7 +31,7 @@ class Term:
         self.stream = pyte.ByteStream(self.screen)
         # The list paints each frame inside synchronized-output marks, which real terminals hold until the frame is
         # whole. pyte does not, and a Mac pty splits a frame across reads, so the screen is copied only between frames.
-        self.in_frame, self.last_whole = False, None
+        self.in_frame, self.last_whole, self.tail = False, None, b""
         self.pid, self.fd = pty.fork()
         if self.pid == 0:
             os.environ.update({"TERM": "xterm-256color", "COLUMNS": str(cols), "LINES": str(rows)})
@@ -48,7 +48,11 @@ class Term:
                 except OSError:
                     return
                 self.stream.feed(data)
-                opened, closed = data.rfind(FRAME_START), data.rfind(FRAME_END)
+                # A mark can be split across two reads, so the end of the last read is searched too. It is one byte
+                # shorter than a mark, so it never holds a whole one that was already counted.
+                seen = self.tail + data
+                self.tail = seen[-(len(FRAME_END) - 1):]
+                opened, closed = seen.rfind(FRAME_START), seen.rfind(FRAME_END)
                 if opened > closed:
                     self.in_frame = True
                 elif closed >= 0:
