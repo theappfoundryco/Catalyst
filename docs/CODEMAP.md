@@ -53,7 +53,8 @@ One `App` (`cli.go`) carries the UI, the environment, the state store and the jo
 | `machine.go` | The machine screens: status details, disk, battery, net, ports, startup, ssh, path (`pathSource`, `NamesFolder` (#59), shadows), config |
 | `status.go` | `status` and the home header, with the Platform and Packages rows (#45) |
 | `sweep.go`, `clean.go`, `space.go`, `system.go` | The space commands' screens. `system.go` `reclaim` runs each area's way out: Trash, the owner's command, Settings, or sudo |
-| `self.go` | `update`, `uninstall`, `legacy` (the old Mac app's leftovers) |
+| `self.go` | `update`, `uninstall` (which also removes the desktop Kit), `legacy` (the old Mac app's leftovers) |
+| `desk.go` | The desktop Kit from Catalyst's side: find it, show it, hide it (`--hide` takes it out of Login Items), its leftovers for uninstall |
 | `rcedit.go` | Editing a startup file safely: back up, edit, have the shell parse it, restore on failure |
 | `why.go` (#60) | `why NAME`: every copy on PATH, the startup line that adds its folder, its manager, its architecture, whether it runs |
 | `project.go` (#61) | `project [DIR]`: screen for `internal/project` |
