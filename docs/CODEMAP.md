@@ -61,6 +61,7 @@ One `App` (`cli.go`) carries the UI, the environment, the state store and the jo
 | `report.go` (#62) | `report`: a Markdown summary, with `Scrub` taking out home, user and machine names |
 | `changes.go` (#63) | `changes`: the daily snapshot (`snapshot`) and `Diff` in words |
 | `completion.go` (#64) | `completion bash|zsh|fish`, written from the command table |
+| `reclaim.go` | `reclaim`: memory, swap and pressure with a one-line verdict, the apps using memory, forgotten programs. `reclaim quit APP` (the app's own Quit through `osascript`, never forced), `reclaim stop PID` (TERM, then KILL only on a second yes), `reclaim simulators` (`xcrun simctl shutdown all`) |
 | `explain.go` (#82) | `explain [ERROR]`: text from arguments, a pipe, or pasted when asked; never printed back. Screen for `internal/explain` |
 
 ### `internal/host`: the machine
@@ -104,6 +105,9 @@ Each check is one file that calls `d.Register` from `init`:
 - **`journal`**: one JSON line per change, grouped by batch, read by `undo` and `log`.
 - **`state`**: `config.json` (name, mascot, declined helpers, muted checks (#69)), health history (one per day, 90 days), snapshots (#63), the last sweep. Under the XDG folders.
 - **`shellpath`**: the one marked PATH line Catalyst may add to a startup file, and its removal.
+
+### `internal/reclaim`
+Reads only. `ParsePS` and `ParseArgs` read `ps -A -o` (the same flags on macOS and Linux), `ParseEtime` reads ps's elapsed time. `Group` adds processes up by app: on macOS a program belongs to the outermost `.app` it sits in, so helpers and renderers join their app, and simulator processes join under Simulators. `Leftovers` is a development runtime (`node`, `python3.12`, `java`...) owned by this user, outside any bundle, with no terminal, adopted by process 1 or the user's systemd, running two hours or more and using 50 MB or more. `Lineage` keeps Catalyst and every parent above it out of every offer. The rules name no one's apps.
 
 ### `internal/explain` (#82)
 A table of 27 error signatures (`sigs`), each a regexp, a title, a cause, the doctor checks that confirm it, an optional Catalyst command and a fix. `Find` returns at most 3 in table order. `$1` is what the pattern caught (a port, a command name), and `unless` keeps one entry from repeating a better one (a watcher limit is not also a full disk). No match means "not known", never a guess. A test fails if an entry points at a check or command that does not exist.

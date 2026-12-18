@@ -157,6 +157,7 @@ As of 0.1.0, built and run on Apple silicon macOS 15 and ARM64 Linux containers:
 - **The new checks on a real Mac** (#77 to #81): a Homebrew library removed for real, python.org's Python without its certificates, Docker Desktop's real `Docker.raw`, keys kept in the macOS keychain. Covered by synthetic files and the CI runners only.
 - **Unused versions with fnm, rbenv, SDKMAN and asdf** (#86). nvm and mise were run for real in a container; the others are tested from files. Simulator runtimes are tested from a sample of `xcrun simctl runtime list -j` only.
 - **Colima's and OrbStack's VM disks.** Left out of the disk check, since their files do not show the limit.
+- **Reclaim's actions on a real machine.** `reclaim quit`, `reclaim stop` and `reclaim simulators` were run only as `--dry-run` and in tests with a fake runner. The read-only screen ran on macOS 15 (Apple silicon) in a real pseudo-terminal. Not run on Linux by hand; its parsing is tested from recorded `ps` output, including a user systemd adopting an orphan. Whether `osascript` asks for Automation permission the first time depends on the terminal app.
 - **Notarized macOS downloads.** Not done. `curl` and Homebrew do not quarantine, so `get.sh` is fine. A DMG or browser download would need it.
 
 ## Known gaps and open work

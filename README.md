@@ -42,6 +42,7 @@ None of that is hard to fix. It is hard to notice. Catalyst looks at the machine
 | **Clean** | App caches and old logs, which rebuild themselves. Open apps are left alone, and each row shows its path and opens in Finder. |
 | **Space and System Data** | Where your storage goes, folder by folder, and what macOS means by "System Data" and "macOS". Only what Apple or the owning app supports can be removed, every command is shown first, and macOS's own volumes are explained and locked. |
 | **Status and Battery** | Load, memory and its pressure, swap, heat, uptime and the busiest apps, live every two seconds. The battery's capacity in mAh against new, cycles against its rating, power in or out, and its cells. |
+| **Reclaim** | Whether memory is what is slowing the machine down, in one plain sentence. Which apps hold it, with every helper counted under its app. Dev servers and runtimes left running for hours after their terminal closed. Quit an app the way Cmd-Q does, stop a forgotten program (asked to quit first), or shut down booted simulators with Xcode's own command. The system and the terminal Catalyst runs in are never offered. |
 | **Disk and Network** | Drive health, and with smartmontools its wear and lifetime reads and writes. Wi-Fi signal, VPN, DNS timed against public resolvers, a test for any address, and a speed test when you ask. |
 | **Ports** | What is listening and from where. Details, open in the browser, or stop one: it is asked to quit first, and the system's own are never touched. |
 | **Startup, SSH keys and PATH** | What starts by itself, with Login Items a key away. Copy a public key or fingerprint. Your PATH as a table, with the file that adds each folder. |
@@ -144,6 +145,7 @@ Every command that changes something takes `--dry-run`. It shows exactly what wo
 catalyst doctor --dry-run           # every fix, shown and not made
 catalyst path remove --dry-run      # and which other commands new terminals would lose
 catalyst ports kill 3000 --dry-run  # who holds the port, and nothing stopped
+catalyst reclaim quit Xcode --dry-run  # what would be asked to quit, and nothing closed
 ```
 
 ## For scripts and CI
