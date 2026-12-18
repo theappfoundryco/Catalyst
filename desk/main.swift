@@ -181,7 +181,7 @@ final class App: NSObject, NSApplicationDelegate, NSMenuDelegate {
         login.target = self
         login.tag = 99
         m.addItem(.separator())
-        m.addItem(withTitle: "Quit Kit", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "")
+        m.addItem(withTitle: "Hide Kit", action: #selector(hide), keyEquivalent: "").target = self
         return m
     }
 
@@ -193,6 +193,20 @@ final class App: NSObject, NSApplicationDelegate, NSMenuDelegate {
     }
 
     @objc func openFromMenu() { openCatalyst() }
+
+    // Hide means gone until asked back: out of Login Items too, so it does not return at the next login. Catalyst's
+    // Settings (or `catalyst config set desktop on`) brings it back.
+    @objc func hide() {
+        let a = NSAlert()
+        a.messageText = "Hide Kit?"
+        a.informativeText = "Kit leaves your desktop and stops opening at login. To bring it back, open Catalyst's Settings, or run: catalyst config set desktop on"
+        a.addButton(withTitle: "Hide")
+        a.addButton(withTitle: "Cancel")
+        NSApp.activate(ignoringOtherApps: true)
+        guard a.runModal() == .alertFirstButtonReturn else { return }
+        try? SMAppService.mainApp.unregister()
+        NSApp.terminate(nil)
+    }
 
     @objc func resize(_ sender: NSMenuItem) {
         view.scale = CGFloat(sender.tag)
@@ -245,6 +259,12 @@ final class App: NSObject, NSApplicationDelegate, NSMenuDelegate {
 }
 
 MainActor.assumeIsolated {
+    // `--hide` is how Catalyst turns Kit off: take it out of Login Items and leave, without drawing anything. Catalyst
+    // quits a Kit that is already running itself.
+    if CommandLine.arguments.contains("--hide") {
+        try? SMAppService.mainApp.unregister()
+        exit(0)
+    }
     let app = NSApplication.shared
     let delegate = App() // the app holds its delegate weakly; this lives as long as run does
     app.delegate = delegate

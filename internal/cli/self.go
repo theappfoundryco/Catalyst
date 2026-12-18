@@ -207,6 +207,13 @@ func cmdUninstall(a *App, args []string) int {
 	u.Hint(a.E.Tilde(self))
 	u.Hint("Catalyst's line in your shell startup file, if it added one, and the kit shortcut")
 	u.Hint(a.E.Tilde(a.Store.Dir) + " and " + a.E.Tilde(a.Store.ConfigDir))
+	deskApps, deskRunning := a.deskApps(), a.deskRunning()
+	if len(deskApps)+len(deskRunning) > 0 {
+		u.Hint("The desktop Kit: it quits, leaves Login Items, and goes to the Trash with its settings")
+		for _, p := range deskApps {
+			u.Hint("  " + a.E.Tilde(p))
+		}
+	}
 	u.Hint("What is in the Trash stays there. Anything it moved is yours to keep or empty.")
 	u.Sect("This stays")
 	if a.brew() != "" {
@@ -216,6 +223,15 @@ func cmdUninstall(a *App, args []string) int {
 	}
 	if !u.Ask("Remove Catalyst?") {
 		return ExitOK
+	}
+	if len(deskApps)+len(deskRunning) > 0 {
+		batch := journal.NewBatch(a.E.Now())
+		a.deskHide(batch)
+		for _, p := range append(deskApps, a.deskLeftovers()...) {
+			if err := a.moveToTrash(p, "The desktop Kit", batch, 0); err != nil {
+				u.Warn("Could not move " + a.E.Tilde(p) + " to the Trash: " + err.Error())
+			}
+		}
 	}
 	a.removePathLines()
 	if a.ownKit(filepath.Join(filepath.Dir(self), "kit")) {

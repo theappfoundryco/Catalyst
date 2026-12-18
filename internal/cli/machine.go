@@ -1635,7 +1635,7 @@ func (a *App) shadows() []shadow {
 }
 
 func cmdConfig(a *App, args []string) int {
-	fs := a.flags("config", "[set name NAME | set mascot on|off | set animations on|off] [--dry-run]")
+	fs := a.flags("config", "[set name NAME | set mascot on|off | set animations on|off | set desktop on|off] [--dry-run]")
 	if code, ok := a.parse(fs, args); !ok {
 		return code
 	}
@@ -1656,6 +1656,12 @@ func cmdConfig(a *App, args []string) int {
 		u.Row("Your name", a.row(goTo("⏎", "change", "Settings", "config", "set", "name"))+name)
 		u.Row("Kit", a.row(goTo("⏎", "turn "+onOff(!c.MascotOn()), "Settings", "config", "set", "mascot", onOff(!c.MascotOn())))+onOff(c.MascotOn()))
 		u.Row("Animations", a.row(goTo("⏎", "turn "+onOff(!c.MotionOn()), "Settings", "config", "set", "animations", onOff(!c.MotionOn())))+onOff(c.MotionOn())+u.Dim("  Kit's wag and the health dot's pulse"))
+		switch a.deskState() {
+		case "shown":
+			u.Row("Desktop Kit", a.row(goTo("⏎", "hide it", "Settings", "config", "set", "desktop", "off"))+"shown"+u.Dim("  Kit on the edge of your screen"))
+		case "hidden":
+			u.Row("Desktop Kit", a.row(goTo("⏎", "show it", "Settings", "config", "set", "desktop", "on"))+"hidden"+u.Dim("  Kit on the edge of your screen"))
+		}
 		for _, m := range c.Muted {
 			u.Row("Muted", a.row(goTo("⏎", "unmute", "Settings", "doctor", "--unmute", m))+m+u.Dim("  doctor no longer counts it"))
 		}
@@ -1697,6 +1703,12 @@ func cmdConfig(a *App, args []string) int {
 			c.Motion = &on
 			done("Animations are " + fs.Arg(2) + ". This takes effect the next time Catalyst opens.")
 		}
+	case "desktop":
+		if fs.NArg() != 3 || (fs.Arg(2) != "on" && fs.Arg(2) != "off") {
+			fs.Usage()
+			return ExitUsage
+		}
+		return a.setDesk(fs.Arg(2) == "on")
 	default:
 		fs.Usage()
 		return ExitUsage

@@ -54,6 +54,7 @@ Files on a person's machine: the program in `~/.local/bin`, `~/.local/state/cata
 A separate Swift app, not part of the Go binary. Details in `desk/README.md`.
 
 - `desk/` builds `Catalyst Kit.app` with `make desk`: AppKit only, universal, ad-hoc signed. On a real Apple silicon Mac with macOS 15 it sat on the bottom edge of the screen and stayed between 8.2 and 8.8 MB of memory over 3 minutes, at about 0.04% CPU and one wake every 8 seconds. It builds clean in Swift 5 and 6 modes.
+- **Showing, hiding and removing it.** Right-click, Hide Kit takes it out of Login Items and quits, so it stays gone. `catalyst config set desktop on|off` (also a Settings row, shown only when the app is installed or running) opens it, or runs the app with `--hide` (only the app itself can leave Login Items) and quits every running copy. `catalyst uninstall` lists it and then does the same, and moves the app, its launcher folder and its preferences to the Trash. Hiding was run for real on a Mac against a build copy; uninstall only as `--dry-run` and in tests.
 - Not verified yet: clicking it to open Catalyst, Open at Login (it needs the app in a stable place such as ~/Applications), two monitors, an Intel Mac, and macOS 13 or 14. It is not in the release archives yet.
 
 ## Run the tests
