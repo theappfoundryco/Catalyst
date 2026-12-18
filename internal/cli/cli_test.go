@@ -600,7 +600,7 @@ func TestStatusOnlyCheersWhenEverythingIsGreen(t *testing.T) {
 
 func TestHeaderFollowsWhatJustHappened(t *testing.T) {
 	a, _ := testApp(t, "linux")
-	if h := a.header(); h.Mood != kit.Idle || !strings.Contains(strings.Join(h.Lines, " "), "No checkup yet") {
+	if h := a.header(); h.Mood != kit.Idle || !strings.Contains(strings.Join(h.Lines, " "), "Welcome. Have a look around.") {
 		t.Fatal(h)
 	}
 	a.reaction = reaction{kit.Happy, "Moved 2 folders"}
