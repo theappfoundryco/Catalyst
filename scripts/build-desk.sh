@@ -3,10 +3,11 @@
 # Pass --install to copy it into ~/Applications and open it.
 set -eu
 cd "$(dirname "$0")/.."
-go run ./desk/gen
 APP=".cache/desk/Catalyst Kit.app"
-rm -rf "$APP"
-mkdir -p "$APP/Contents/MacOS"
+rm -rf "$APP" .cache/desk/AppIcon.iconset
+mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
+go run ./desk/gen -icon .cache/desk/AppIcon.iconset
+iconutil -c icns -o "$APP/Contents/Resources/AppIcon.icns" .cache/desk/AppIcon.iconset
 VERSION=$(git describe --tags --abbrev=0 2>/dev/null | sed 's/^v//')
 VERSION=${VERSION:-0.0.0}
 cat > "$APP/Contents/Info.plist" <<PLIST
@@ -16,6 +17,7 @@ cat > "$APP/Contents/Info.plist" <<PLIST
   <key>CFBundleIdentifier</key><string>co.theappfoundry.catalyst.kit</string>
   <key>CFBundleName</key><string>Catalyst Kit</string>
   <key>CFBundleExecutable</key><string>Catalyst Kit</string>
+  <key>CFBundleIconFile</key><string>AppIcon</string>
   <key>CFBundlePackageType</key><string>APPL</string>
   <key>CFBundleShortVersionString</key><string>$VERSION</string>
   <key>CFBundleVersion</key><string>$VERSION</string>
