@@ -158,8 +158,6 @@ As of 0.1.0, built and run on Apple silicon macOS 15 and ARM64 Linux containers:
 - 182 open Dependabot alerts all point at `OLDC/requirements.txt`, from the old Mac app. That file is not on main, so the alerts can be dismissed as "not used".
 - Snapshot and migrate from the Mac app is parked. Brewfile, chezmoi and mise cover it well.
 
-- The screen driver (`scripts/screens.py`) can fail on SSH keys after it has opened every Health row: that screen then takes over 20 seconds to draw. It happens on `feat/home-tabs` too, and SSH keys alone is instant, so something opened earlier in the Health tab (most likely Doctor's checks still finishing) is slowing it. Not yet traced.
-
 ## Good first things
 
 Run `catalyst doctor` on your own machine and write down everything that surprises you, especially anything wrong. A wrong result, with the raw tool output, is the most useful issue there is. Then pick a check idea from the issues, or a Linux distro difference you can test and nobody else can.
