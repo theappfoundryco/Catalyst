@@ -50,7 +50,7 @@ func TestReclaimShowsAppsTheSystemAndForgottenPrograms(t *testing.T) {
 			keys[k.Key+" "+strings.Join(k.Args, " ")] = true
 		}
 	}
-	for _, want := range []string{"q reclaim quit Web Browser", "s reclaim stop 90600"} {
+	for _, want := range []string{"s reclaim quit Web Browser", "s reclaim stop 90600"} {
 		if !keys[want] {
 			t.Errorf("no key %q in %v", want, keys)
 		}

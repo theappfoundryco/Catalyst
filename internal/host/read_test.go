@@ -248,3 +248,14 @@ func TestParseProcNet(t *testing.T) {
 		t.Fatalf("%+v", got)
 	}
 }
+
+func TestParseDisabledAndLoadedServices(t *testing.T) {
+	off := ParseDisabled("\tdisabled services = {\n\t\t\"com.example.a\" => disabled\n\t\t\"com.example.b\" => enabled\n\t\t\"com.example.c\" => true\n\t}\n")
+	if !off["com.example.a"] || off["com.example.b"] || !off["com.example.c"] {
+		t.Errorf("got %v", off)
+	}
+	on := ParseLaunchServices("system = {\n\tservices = {\n\t\t   162      - \tcom.example.d\n\t\t       0   (pe) \tcom.example.e\n\t}\n\tendpoints = {\n\t\t\"x\" = {\n\t}\n}\n")
+	if !on["com.example.d"] || !on["com.example.e"] || len(on) != 2 {
+		t.Errorf("got %v", on)
+	}
+}

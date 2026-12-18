@@ -17,8 +17,10 @@ type StartupItem struct {
 	Program string // what it runs, "" when unknown
 	Path    string // the file that defines it
 	Loaded  bool
-	Broken  bool // its program no longer exists
-	Mine    bool // can be changed without root
+	Off     bool   // turned off: launchd or systemd will not start it
+	Broken  bool   // its program no longer exists
+	Mine    bool   // can be changed without root
+	Domain  string // the launchd domain it runs in, gui/UID or system, on a Mac
 }
 
 // StartupItems lists everything that starts by itself on this machine.
@@ -49,6 +51,7 @@ func ParseLaunchPlist(text string) (LaunchPlist, bool) {
 }
 
 func (e *Env) macStartup() []StartupItem {
+	gui := "gui/" + strconv.Itoa(os.Getuid())
 	loaded := map[string]bool{}
 	if s, ok := e.Out("launchctl", "list"); ok {
 		for _, l := range strings.Split(s, "\n") {
@@ -57,19 +60,32 @@ func (e *Env) macStartup() []StartupItem {
 			}
 		}
 	}
+	// A daemon runs in the system domain, which launchctl list does not show to a person, but print does.
+	sysLoaded := map[string]bool{}
+	if s, ok := e.Out("launchctl", "print", "system"); ok {
+		sysLoaded = ParseLaunchServices(s)
+	}
+	off := map[string]map[string]bool{}
+	for _, d := range []string{gui, "system"} {
+		if s, ok := e.Out("launchctl", "print-disabled", d); ok {
+			off[d] = ParseDisabled(s)
+		}
+	}
+	// An agent runs for the person who is logged in, wherever its file is, so it is turned on and off in their own
+	// domain without a password. Only a daemon belongs to the system.
 	dirs := []struct {
-		dir, kind string
-		mine      bool
+		dir, kind, domain string
+		mine              bool
 	}{
-		{e.Path("Library", "LaunchAgents"), "User agent", true},
-		{"/Library/LaunchAgents", "System agent", false},
-		{"/Library/LaunchDaemons", "System daemon", false},
+		{e.Path("Library", "LaunchAgents"), "User agent", gui, true},
+		{"/Library/LaunchAgents", "System agent", gui, true},
+		{"/Library/LaunchDaemons", "System daemon", "system", false},
 	}
 	var out []StartupItem
 	for _, d := range dirs {
 		files, _ := filepath.Glob(filepath.Join(d.dir, "*.plist"))
 		for _, f := range files {
-			it := StartupItem{Name: strings.TrimSuffix(filepath.Base(f), ".plist"), Kind: d.kind, Path: f, Mine: d.mine}
+			it := StartupItem{Name: strings.TrimSuffix(filepath.Base(f), ".plist"), Kind: d.kind, Path: f, Mine: d.mine, Domain: d.domain}
 			if s, ok := e.Out("plutil", "-convert", "json", "-o", "-", f); ok {
 				if p, ok := ParseLaunchPlist(s); ok {
 					if p.Label != "" {
@@ -80,11 +96,50 @@ func (e *Env) macStartup() []StartupItem {
 					it.Broken = strings.HasPrefix(p.Program, "/") && !Exists(p.Program)
 				}
 			}
-			it.Loaded = loaded[it.Name]
+			if d.domain == "system" {
+				it.Loaded = sysLoaded[it.Name]
+			} else {
+				it.Loaded = loaded[it.Name]
+			}
+			it.Off = off[d.domain][it.Name]
 			out = append(out, it)
 		}
 	}
 	sort.SliceStable(out, func(i, j int) bool { return out[i].Mine && !out[j].Mine })
+	return out
+}
+
+// ParseDisabled reads launchctl print-disabled: the labels that are turned off. Older macOS writes true for disabled.
+func ParseDisabled(text string) map[string]bool {
+	out := map[string]bool{}
+	for _, l := range strings.Split(text, "\n") {
+		name, state, ok := strings.Cut(strings.TrimSpace(l), " => ")
+		if !ok {
+			continue
+		}
+		state = strings.TrimSpace(state)
+		out[strings.Trim(name, `"`)] = state == "disabled" || state == "true"
+	}
+	return out
+}
+
+// ParseLaunchServices reads the services block of launchctl print: the labels that are loaded in that domain.
+func ParseLaunchServices(text string) map[string]bool {
+	out := map[string]bool{}
+	in := false
+	for _, l := range strings.Split(text, "\n") {
+		t := strings.TrimSpace(l)
+		switch {
+		case t == "services = {":
+			in = true
+		case in && t == "}":
+			return out
+		case in:
+			if f := strings.Fields(t); len(f) >= 3 {
+				out[f[len(f)-1]] = true
+			}
+		}
+	}
 	return out
 }
 

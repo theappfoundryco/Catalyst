@@ -285,7 +285,10 @@ func cmdNet(a *App, args []string) int {
 		u.Warn("No route to the internet. Check your Wi-Fi or cable.")
 		ok = false
 	}
-	if w, found := a.E.WiFi(); found {
+	sp := u.Spin("Reading Wi-Fi") // macOS takes a few seconds to describe it, and a still screen looks stuck
+	w, found := a.E.WiFi()
+	sp.Stop()
+	if found {
 		name := w.Name
 		if name == "" {
 			name = u.Dim("name hidden by macOS")
@@ -1001,7 +1004,7 @@ func cmdStartup(a *App, args []string) int {
 	if len(items) == 0 {
 		u.Say("  " + u.Dim("Nothing found."))
 	} else {
-		u.Say("  " + u.Green("●") + u.Dim(" running   ") + u.Dim("-") + u.Dim(" not running now   ") + u.Red("✗") + u.Dim(" its program is gone"))
+		u.Say("  " + u.Green("●") + u.Dim(" running   ") + u.Dim("-") + u.Dim(" not running now   ") + u.Faint("○") + u.Dim(" turned off   ") + u.Red("✗") + u.Dim(" its program is gone"))
 	}
 	group := ""
 	for _, it := range items {
@@ -1012,22 +1015,25 @@ func cmdStartup(a *App, args []string) int {
 			u.Say("  " + u.Bold(group+"s"))
 		}
 		mark := u.Dim("-")
-		if it.Loaded {
-			mark = u.Green("●")
-		}
-		if it.Broken {
+		switch {
+		case it.Broken:
 			mark = u.Red("✗")
+		case it.Off:
+			mark = u.Faint("○")
+		case it.Loaded:
+			mark = u.Green("●")
 		}
 		keys := []session.Action{a.page("⏎", "details", it.Name, func() { a.startupDetails(it) })}
 		if it.Path != "" {
 			keys = append(keys, a.revealKey(it.Path))
 		}
-		if a.E.Mac() || it.Kind == "User service" || it.Kind == "System service" {
-			keys = append(keys, goTo("t", "turn off", "Startup", "startup", "disable", it.Name))
-		}
+		keys = append(keys, a.startupKeys(it)...)
 		line := "  " + a.row(keys...) + mark + " " + ui.Fit(it.Name, u.Width()-6)
-		if it.Broken {
+		switch {
+		case it.Broken:
 			line += u.Red("  its program is gone")
+		case it.Off:
+			line += u.Dim("  turned off")
 		}
 		u.Say(line)
 	}
@@ -1048,7 +1054,13 @@ func (a *App) startupDetails(it host.StartupItem) {
 	u.Hdr(it.Name)
 	u.Row("Kind", it.Kind)
 	state := u.Dim("not running now")
-	if it.Loaded {
+	if a.E.Mac() {
+		state = u.Dim("not loaded now")
+	}
+	switch {
+	case it.Off:
+		state = u.Dim("turned off, it does not start")
+	case it.Loaded:
 		state = u.Green("running")
 	}
 	u.Row("Now", state)
@@ -1074,16 +1086,37 @@ func (a *App) startupDetails(it host.StartupItem) {
 		u.Warn("What it starts no longer exists, so it fails at every login. Turning it off is safe.")
 	case a.E.Mac() && strings.HasPrefix(it.Name, "com.apple."):
 		u.Note("This is part of macOS. Leave it on.")
+	case it.Off:
+		u.Hint("Turning it on starts it now and at every login. It is recorded, and you can turn it off again here.")
 	default:
 		u.Hint("Turning it off stops it now and at every login. It is recorded, and you can turn it on again here or with: catalyst startup enable " + it.Name)
 	}
-	if a.E.Mac() || strings.Contains(it.Kind, "service") {
-		a.outcome.Actions = append(a.outcome.Actions, goTo("t", "turn off", "Startup", "startup", "disable", it.Name),
-			goTo("n", "turn on", "Startup", "startup", "enable", it.Name))
-	}
+	a.outcome.Actions = append(a.outcome.Actions, a.startupKeys(it)...)
 	u.Blank()
 }
 
+// startupKeys turn an item off, or on again. One that is allowed to start but is not loaded now gets both: turning it
+// on loads it straight away. macOS's own items get none.
+func (a *App) startupKeys(it host.StartupItem) []session.Action {
+	on := goTo("t", "turn on", "Startup", "startup", "enable", it.Name)
+	off := goTo("t", "turn off", "Startup", "startup", "disable", it.Name)
+	switch {
+	case a.E.Mac() && strings.HasPrefix(it.Name, "com.apple."):
+		return nil
+	case !a.E.Mac() && !strings.Contains(it.Kind, "service"):
+		return nil
+	case it.Off:
+		return []session.Action{on}
+	case a.E.Mac() && !it.Loaded:
+		off.Key = "d"
+		return []session.Action{on, off}
+	}
+	return []session.Action{off}
+}
+
+// toggleStartup turns one item on or off. On a Mac that is two steps each way: enable or disable changes whether launchd
+// may start it, and bootstrap or bootout loads or stops it now. Enable alone changes nothing until the next login, which
+// looked like a turn-on that did not work. Afterwards it reads the item again and says what is true, not what was meant.
 func (a *App) toggleStartup(items []host.StartupItem, action, name string) int {
 	u := a.U
 	var it *host.StartupItem
@@ -1096,85 +1129,95 @@ func (a *App) toggleStartup(items []host.StartupItem, action, name string) int {
 		u.Stop("Nothing called " + name + " starts by itself here.")
 		return ExitUsage
 	}
-	if !it.Mine {
-		return a.toggleSystemStartup(it, action)
-	}
-	var cmds [][]string
-	switch {
-	case a.E.Mac():
-		target := "gui/" + strconv.Itoa(os.Getuid()) + "/" + name
-		cmds = append(cmds, []string{"launchctl", action, target})
-		if action == "disable" {
-			cmds = append(cmds, []string{"launchctl", "bootout", target})
-		}
-	case it.Kind == "User service":
-		cmds = append(cmds, []string{"systemctl", "--user", action, "--now", name})
-	default:
-		u.Stop("Change this one by hand: " + it.Kind + " items are not managed here.")
-		return ExitIssues
-	}
-	for _, c := range cmds {
-		u.Hint(strings.Join(c, " "))
-	}
-	if !u.Ask(strings.ToUpper(action[:1]) + action[1:] + " " + name + "?") {
-		return ExitOK
-	}
-	batch := journal.NewBatch(a.E.Now())
-	for _, c := range cmds {
-		r := a.E.Run.Run(0, c[0], c[1:]...)
-		// bootout reports failure when the item was not running, and that is fine: the goal is that it is stopped.
-		if !r.OK() && c[1] != "bootout" {
-			u.Stop(strings.TrimSpace(r.Stderr))
-			return ExitIssues
-		}
-		a.Journal.Add(journal.Entry{Time: a.E.Now(), Batch: batch, Kind: journal.KindRun, Title: action + " " + name, Command: c})
-	}
-	a.outcome.Changed = true
-	u.Ok(strings.ToUpper(action[:1]) + action[1:] + "d " + name)
-	return ExitOK
-}
-
-// toggleSystemStartup changes an item that belongs to the system. Each command is shown first and runs only on a yes,
-// through sudo's own password prompt.
-func (a *App) toggleSystemStartup(it *host.StartupItem, action string) int {
-	u := a.U
 	var cmds [][]string
 	switch {
 	case a.E.Mac() && strings.HasPrefix(it.Name, "com.apple."):
 		u.Stop(it.Name + " is part of macOS, so Catalyst leaves it alone.")
 		return ExitIssues
 	case a.E.Mac():
-		domain := "system/"
-		cmds = append(cmds, []string{"launchctl", action, domain + it.Name})
+		target := it.Domain + "/" + name
+		cmds = append(cmds, []string{"launchctl", action, target})
 		if action == "disable" {
-			cmds = append(cmds, []string{"launchctl", "bootout", domain + it.Name})
+			cmds = append(cmds, []string{"launchctl", "bootout", target})
+		} else if it.Path != "" {
+			cmds = append(cmds, []string{"launchctl", "bootstrap", it.Domain, it.Path})
 		}
+	case it.Kind == "User service":
+		cmds = append(cmds, []string{"systemctl", "--user", action, "--now", name})
 	case it.Kind == "System service":
-		cmds = append(cmds, []string{"systemctl", action, "--now", it.Name})
+		cmds = append(cmds, []string{"systemctl", action, "--now", name})
 	default:
 		u.Stop("Change this one by hand: " + it.Kind + " items are not managed here.")
 		return ExitIssues
 	}
-	u.Say("  " + it.Name + u.Dim(" belongs to the system. This needs admin rights:"))
-	for _, c := range cmds {
-		u.Hint("sudo " + strings.Join(c, " "))
+	root := !it.Mine
+	if root {
+		u.Say("  " + it.Name + u.Dim(" belongs to the system. This needs admin rights:"))
 	}
-	if !u.Ask(strings.ToUpper(action[:1]) + action[1:] + " " + it.Name + "?") {
+	for _, c := range cmds {
+		if root {
+			u.Hint("sudo " + strings.Join(c, " "))
+		} else {
+			u.Hint(strings.Join(c, " "))
+		}
+	}
+	title := strings.ToUpper(action[:1]) + action[1:]
+	if !u.Ask(title + " " + name + "?") {
 		return ExitOK
 	}
-	if !a.sudoReady() {
+	if root && !a.sudoReady() {
 		return ExitIssues
 	}
 	batch := journal.NewBatch(a.E.Now())
 	for _, c := range cmds {
-		if !a.asRoot(c...) && c[1] != "bootout" {
-			u.Stop("That did not work, so it was left as it was.")
+		ok, why := false, ""
+		if root {
+			ok = a.asRoot(c...)
+		} else {
+			r := a.E.Run.Run(0, c[0], c[1:]...)
+			ok, why = r.OK(), strings.TrimSpace(r.Stderr)
+		}
+		// bootout fails when it was not running and bootstrap when it already was. Either way the goal holds, and the
+		// check below says if it does not.
+		if !ok && c[1] != "bootout" && c[1] != "bootstrap" {
+			if why == "" {
+				why = "That did not work, so it was left as it was."
+			}
+			u.Stop(why)
 			return ExitIssues
 		}
-		a.Journal.Add(journal.Entry{Time: a.E.Now(), Batch: batch, Kind: journal.KindRun, Title: action + " " + it.Name, Command: append([]string{"sudo"}, c...)})
+		cmd := c
+		if root {
+			cmd = append([]string{"sudo"}, c...)
+		}
+		a.Journal.Add(journal.Entry{Time: a.E.Now(), Batch: batch, Kind: journal.KindRun, Title: action + " " + name, Command: cmd})
 	}
 	a.outcome.Changed = true
-	u.Ok(strings.ToUpper(action[:1]) + action[1:] + "d " + it.Name)
+	if !a.E.Mac() {
+		u.Ok(title + "d " + name)
+		return ExitOK
+	}
+	for _, now := range a.E.StartupItems() {
+		if now.Name != name || now.Domain != it.Domain {
+			continue
+		}
+		switch {
+		case action == "disable" && now.Off:
+			u.Ok("Turned off " + name + ". It no longer starts by itself.")
+		case action == "disable":
+			u.Warn(name + " still shows as on. Something may have turned it on again, such as its own app.")
+			return ExitIssues
+		case now.Off:
+			u.Warn(name + " still shows as turned off, so it will not start.")
+			return ExitIssues
+		case now.Loaded:
+			u.Ok("Turned on " + name + ". It is loaded now and starts by itself at every login.")
+		default:
+			u.Ok("Turned on " + name + ". It starts by itself at the next login.")
+		}
+		return ExitOK
+	}
+	u.Ok(title + "d " + name)
 	return ExitOK
 }
 
@@ -1698,6 +1741,9 @@ func cmdConfig(a *App, args []string) int {
 		on := fs.Arg(2) == "on"
 		if key == "mascot" {
 			c.Mascot = &on
+			if !u.DryRun {
+				u.Mascot = on && u.Color && os.Getenv("CI") == "" // the home screen that is open draws Kit from this, so it changes now
+			}
 			done("Kit is " + fs.Arg(2) + ".")
 		} else {
 			c.Motion = &on
