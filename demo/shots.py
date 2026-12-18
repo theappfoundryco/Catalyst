@@ -151,14 +151,16 @@ def main():
     t = Term([demo], env, cols=88, rows=30)  # the invented machine has a health history, so the header has something to say
     t.pump(1.0)
     t.save("session.png", "catalyst")
-    t.send(b"\x1b[C", 0.3)  # the Health tab, where Doctor is first
+    t.send(b"\x1b[C", 0.1)  # past Home and Clean up to the Health tab, where Doctor is first
+    t.send(b"\x1b[C", 0.3)
     t.send(b"\r", 5)  # Doctor, then Enter on its first finding opens the guide
     t.send(b"\r", 2)
     t.save("guide.png", "catalyst")
     os.write(t.fd, b"\x03\x03")
     t = Term([demo], env, cols=88, rows=26)
     t.pump(1.0)
-    t.send(b"\x1b[C", 0.1)  # the Developer tab, where Ports is second
+    t.send(b"\x1b[C", 0.1)  # past Home, Clean up and Health to the Developer tab, where Ports is second
+    t.send(b"\x1b[C", 0.1)
     t.send(b"\x1b[C", 0.1)
     t.send(b"\x1b[B", 0.05)
     t.send(b"\r", 2)
