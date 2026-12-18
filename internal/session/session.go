@@ -684,6 +684,10 @@ func (s *runner) run(name string, args []string) bool {
 	}
 }
 
+// Reserved are the keys every result screen keeps for itself: leaving, moving and scrolling. A row key that uses one is
+// never reached, so q on a row once went home instead of doing what the row offered.
+var Reserved = []string{"q", "k", "j", "g", "G", " "}
+
 // result shows a page under its title. Taller than the window, it scrolls, starting at the end the way the command left
 // it, since the verdict is usually last. When the page has rows, the arrows move between them and the keys act on the
 // one under the cursor.
@@ -774,7 +778,7 @@ func (s *runner) result(p *page) (*Action, bool) {
 		}
 		for i, l := range p.body[p.top:end] {
 			if p.top+i == at {
-				l = u.Band(strings.TrimPrefix(l, "  "), u.Wide()+2)
+				l = u.Band(ui.Unindent(l, 2), u.Wide()+2)
 			}
 			out = append(out, ui.Fit(l, cols))
 		}

@@ -122,6 +122,26 @@ var ansi = regexp.MustCompile(`\x1b\[[0-9;?]*[A-Za-z]`)
 // Visible is how many columns s takes once colour codes are ignored.
 func Visible(s string) int { return columns(ansi.ReplaceAllString(s, "")) }
 
+// Unindent drops up to n leading spaces from s, looking past any colour codes in front of them, so a line that starts
+// with a coloured label loses its indent too and a cursor drawn in that room does not push the text sideways.
+func Unindent(s string, n int) string {
+	var b strings.Builder
+	i := 0
+	for i < len(s) && n > 0 {
+		if loc := ansi.FindStringIndex(s[i:]); loc != nil && loc[0] == 0 {
+			b.WriteString(s[i : i+loc[1]])
+			i += loc[1]
+			continue
+		}
+		if s[i] != ' ' {
+			break
+		}
+		i++
+		n--
+	}
+	return b.String() + s[i:]
+}
+
 // Fit shortens s to the given width. A note in brackets goes first, so a cut never leaves "(" open.
 func Fit(s string, width int) string {
 	if Visible(s) <= width || width < 2 {

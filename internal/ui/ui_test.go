@@ -334,3 +334,17 @@ func TestDryRunAnswersNoEvenWithYes(t *testing.T) {
 		t.Fatal(b.String())
 	}
 }
+
+func TestUnindentLooksPastColourCodes(t *testing.T) {
+	for _, c := range []struct{ in, want string }{
+		{"  Disk", "Disk"},
+		{"\033[38;5;245m  Internal disk\033[0m", "\033[38;5;245mInternal disk\033[0m"},
+		{"\033[2m \033[0m Disk", "\033[2m\033[0mDisk"},
+		{" x", "x"},
+		{"Disk", "Disk"},
+	} {
+		if got := Unindent(c.in, 2); got != c.want {
+			t.Errorf("Unindent(%q) = %q, want %q", c.in, got, c.want)
+		}
+	}
+}
