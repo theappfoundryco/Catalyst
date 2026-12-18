@@ -8,7 +8,6 @@ import (
 	"github.com/theappfoundryco/catalyst/internal/host"
 	"github.com/theappfoundryco/catalyst/internal/kit"
 	"github.com/theappfoundryco/catalyst/internal/session"
-	"github.com/theappfoundryco/catalyst/internal/state"
 	"github.com/theappfoundryco/catalyst/internal/ui"
 	"github.com/theappfoundryco/catalyst/internal/version"
 )
@@ -31,9 +30,15 @@ func (a *App) header() session.Header {
 	if mood == "" {
 		mood = kit.Idle
 	}
+	machine := "Your Mac"
+	if !a.E.Mac() {
+		machine = "This computer"
+	}
+	// One kind line with the health dot, and what just happened under it. The numbers live on Home and in Health,
+	// so the top of every tab stays calm.
 	h := a.Store.History()
 	if len(h) == 0 {
-		lines = append(lines, session.Dot+" "+u.Dim("No checkup yet. Doctor is a good start."))
+		lines = append(lines, session.Dot+" "+homeVerdict(machine, 0, 0, 0, false))
 		if a.reaction.line != "" {
 			lines = append(lines, a.reaction.line)
 		}
@@ -41,35 +46,11 @@ func (a *App) header() session.Header {
 	}
 	last := h[len(h)-1]
 	fresh := a.E.Now().Sub(last.Date) < 24*time.Hour
-	health := session.Dot + " " + u.ScoreStyle(last.Score)(fmt.Sprintf("Health %d", last.Score))
-	if change, since, ok := state.Trend(h); ok {
-		health += " " + u.Dim(trendWords(change, since, a.E.Now()))
-	} else {
-		health += " " + u.Dim("from "+ui.When(last.Date))
-	}
-	lines = append(lines, health)
-	hdr := session.Header{Mood: mood, Health: last.Score, Fresh: fresh}
+	lines = append(lines, session.Dot+" "+homeVerdict(machine, last.Score, last.Critical, last.Issues, true))
 	if a.reaction.line != "" {
-		hdr.Lines = append(lines, a.reaction.line)
-		return hdr
+		lines = append(lines, a.reaction.line)
 	}
-	var bits []string
-	if last.Critical > 0 {
-		bits = append(bits, u.Red(ui.Count(last.Critical, "thing needs", "things need")+" fixing"))
-	} else if last.Issues > 0 {
-		bits = append(bits, u.Yellow(ui.Count(last.Issues, "thing", "things")+" worth a look"))
-	}
-	if !fresh {
-		bits = append(bits, u.Dim("checked "+ui.Ago(last.Date, a.E.Now())))
-	}
-	if s, ok := a.Store.LastSweep(); ok && s.Bytes > 0 {
-		bits = append(bits, u.Cyan("about "+ui.Size(s.Bytes))+" "+u.Dim("to sweep"))
-	}
-	if len(bits) > 0 {
-		lines = append(lines, strings.Join(bits, u.Dim("  ·  ")))
-	}
-	hdr.Lines = lines
-	return hdr
+	return session.Header{Mood: mood, Lines: lines, Health: last.Score, Fresh: fresh}
 }
 
 type statusReport struct {

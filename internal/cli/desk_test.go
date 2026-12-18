@@ -2,10 +2,12 @@ package cli
 
 import (
 	"os"
+	"regexp"
 	"strings"
 	"testing"
 
 	"github.com/theappfoundryco/catalyst/internal/run"
+	"github.com/theappfoundryco/catalyst/internal/session"
 )
 
 func TestParseDeskPSFindsOnlyThisUsersKit(t *testing.T) {
@@ -69,19 +71,31 @@ func TestDesktopKitDryRunChangesNothing(t *testing.T) {
 	}
 }
 
-func TestSettingsShowsTheDesktopKitOnlyWhenItIsThere(t *testing.T) {
-	a, _, _ := deskMac(t)
-	a2, out := testApp(t, "darwin")
-	a2.E.Run, a2.E.Home = a.E.Run, a.E.Home
-	cmdConfig(a2, nil)
-	if !strings.Contains(out.String(), "Desktop Kit") || !strings.Contains(out.String(), "hidden") {
-		t.Errorf("installed and not running should read hidden:\n%s", out)
+// The desktop Kit is offered on Home, where Catalyst opens, and only on a Mac that has it. Settings has no Kit rows.
+func TestHomeOffersTheDesktopKitOnlyWhenItIsThere(t *testing.T) {
+	kitRow := func(a *App) *session.Item {
+		for _, it := range a.homeTab().Items {
+			if it.Name == "Kit" {
+				return &it
+			}
+		}
+		return nil
 	}
-	a3, out3 := testApp(t, "darwin")
+	a, _, _ := deskMac(t)
+	row := kitRow(a)
+	if row == nil || strings.Join(row.Args, " ") != "config set desktop on" || row.Disabled {
+		t.Fatalf("installed and not running should offer to show it: %+v", row)
+	}
+	a3, _ := testApp(t, "darwin")
 	a3.E.Run = &run.Fake{}
-	cmdConfig(a3, nil)
-	if strings.Contains(out3.String(), "Desktop Kit") {
-		t.Error("a Mac without the desktop Kit shows a row for it")
+	if kitRow(a3) != nil {
+		t.Error("a Mac without the desktop Kit offers it")
+	}
+	a4, out := testApp(t, "darwin")
+	a4.E.Run, a4.E.Home = a.E.Run, a.E.Home
+	cmdConfig(a4, nil)
+	if regexp.MustCompile(`(?m)^\s+(Desktop )?Kit\s`).MatchString(out.String()) {
+		t.Errorf("Settings should have no Kit rows:\n%s", out)
 	}
 }
 

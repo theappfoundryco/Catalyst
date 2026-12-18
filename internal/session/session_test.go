@@ -275,3 +275,30 @@ func TestWheelIsUpAndDown(t *testing.T) {
 		t.Fatal(got)
 	}
 }
+
+// Home's summary lines are read, never chosen: the cursor passes over them, Enter on them does nothing, and a Home
+// with only summary lines draws no cursor at all.
+func TestSummaryLinesAreNeverChosen(t *testing.T) {
+	u := ui.Plain(&bytes.Buffer{}, 80)
+	info := []Item{{Name: "Space", Help: "142 GB free", Info: true, Disabled: true}, {Name: "Health", Help: "82", Info: true, Disabled: true}}
+	p := &Picker{Items: info}
+	p.Settle()
+	if p.choosable() || p.Key("enter") != Keep {
+		t.Fatal("a summary line could be chosen")
+	}
+	lines, _ := p.rows(u, 80)
+	for _, l := range lines {
+		if strings.Contains(l, "›") || strings.Contains(l, "▌") {
+			t.Fatalf("a summary line drew a cursor: %q", l)
+		}
+	}
+	p = &Picker{Items: append(info, Item{Name: "Kit", Help: "show it", Args: []string{"config"}, Gap: true})}
+	p.Settle()
+	if p.Cur != 2 || !p.choosable() {
+		t.Fatalf("the cursor should start on the one row that can be chosen, at %d", p.Cur)
+	}
+	p.Key("down")
+	if p.Cur != 2 {
+		t.Fatal("the cursor moved onto a summary line")
+	}
+}
