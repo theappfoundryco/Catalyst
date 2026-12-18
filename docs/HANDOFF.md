@@ -49,6 +49,13 @@ Ideas that hold it together:
 
 Files on a person's machine: the program in `~/.local/bin`, `~/.local/state/catalyst` (health history, journal, last sweep), `~/.config/catalyst/config.json`, and at most one marked line in a shell startup file.
 
+### The desktop Kit (`desk/`)
+
+A separate Swift app, not part of the Go binary. Details in `desk/README.md`.
+
+- `desk/` builds `Catalyst Kit.app` with `make desk`: AppKit only, universal, ad-hoc signed. On a real Apple silicon Mac with macOS 15 it sat on the bottom edge of the screen and stayed between 8.2 and 8.8 MB of memory over 3 minutes, at about 0.04% CPU and one wake every 8 seconds. It builds clean in Swift 5 and 6 modes.
+- Not verified yet: clicking it to open Catalyst, Open at Login (it needs the app in a stable place such as ~/Applications), two monitors, an Intel Mac, and macOS 13 or 14. It is not in the release archives yet.
+
 ## Run the tests
 
 ```bash
@@ -160,8 +167,3 @@ As of 0.1.0, built and run on Apple silicon macOS 15 and ARM64 Linux containers:
 ## Good first things
 
 Run `catalyst doctor` on your own machine and write down everything that surprises you, especially anything wrong. A wrong result, with the raw tool output, is the most useful issue there is. Then pick a check idea from the issues, or a Linux distro difference you can test and nobody else can.
-
-### Added on 2026-12-18 (Catalyst Kit, the desktop Kit)
-
-- `desk/` builds `Catalyst Kit.app` with `make desk`: AppKit only, universal, ad-hoc signed. On a real Apple silicon Mac with macOS 15 it sat on the bottom edge of the screen and stayed between 8.2 and 8.8 MB of memory over 3 minutes, at about 0.04% CPU and one wake every 8 seconds. It builds clean in Swift 5 and 6 modes.
-- Not verified yet: clicking it to open Catalyst, Open at Login (it needs the app in a stable place such as ~/Applications), two monitors, an Intel Mac, and macOS 13 or 14. It is not in the release archives yet.
