@@ -89,3 +89,17 @@ func TestToolCachesLockWhileBuilding(t *testing.T) {
 		t.Errorf("cargo: %+v", a)
 	}
 }
+
+func TestSameMakerKeepsItsContainers(t *testing.T) {
+	installed := []string{"com.example.cloud", "io.example.fs.launchservice.daemon"}
+	for id, want := range map[string]bool{
+		"com.example.cloud.FinderSync": true,
+		"com.example.other.Extension":  true, // same maker as something installed
+		"io.example.fs.fsmodule":       true, // known only from a background job's name
+		"org.gone.editor":              false,
+	} {
+		if sameVendor(id, installed) != want {
+			t.Errorf("%s: want %v", id, want)
+		}
+	}
+}

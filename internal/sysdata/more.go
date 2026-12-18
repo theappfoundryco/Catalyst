@@ -50,7 +50,7 @@ func moreAreas(e *host.Env, size Measure) []Area {
 		{"~/Library/Developer/Xcode/Products", "Xcode products", "Builds Xcode made for testing or the App Store.", "Xcode", "darwin"},
 		{"~/Library/Caches/Google/AndroidStudio", "Android Studio cache", "Indexes Android Studio rebuilds when it opens.", "Android Studio", "darwin"},
 		{"~/Library/Unity/cache", "Unity cache", "Packages and assets Unity downloaded.", "Unity", "darwin"},
-		{"~/.cache/JetBrains", "JetBrains caches", "Indexes the IDEs rebuild when they open.", "idea", "linux"},
+		{"~/.cache/JetBrains", "JetBrains caches", "Indexes the IDEs rebuild when they open.", "com.intellij", "linux"},
 	} {
 		if c.os != "" && c.os != e.OS {
 			continue
@@ -172,7 +172,7 @@ func macAreas(e *host.Env, size Measure, procs []string, at func(string) (string
 		{"/Library/Application Support/Logic", "Logic Pro sound library", "Instruments and loops. Logic Pro, Sound Library manages them, and can move them to another drive."},
 		{"/Library/Audio/Apple Loops", "Apple Loops", "Loops for GarageBand and Logic Pro. Their Sound Library manages them."},
 		{"~/Library/Application Support/Steam/steamapps", "Steam games", "Installed games. Uninstall games you no longer play in Steam."},
-		{"~/Library/Group Containers/group.net.whatsapp.WhatsApp.shared", "WhatsApp media", "Photos, videos and files from your chats. WhatsApp, Settings, Storage and Data, Manage Storage removes them chat by chat."},
+		{"~/Library/Group Containers/group.net.whatsapp.WhatsApp.shared", "WhatsApp chats and media", "Your chats, with their photos, videos and files. WhatsApp, Settings, Storage and Data, Manage Storage removes them chat by chat."},
 		{"~/Library/Application Support/Telegram Desktop", "Telegram media", "Media Telegram keeps from your chats. Telegram, Settings, Data and Storage, Storage Usage clears it."},
 	} {
 		if p, ok := at(l.path); ok {
@@ -215,7 +215,7 @@ func installerFiles(e *host.Env, size Measure) []Area {
 			continue
 		}
 		info, err := ent.Info()
-		if err != nil || info.ModTime().After(cut) {
+		if err != nil || !info.Mode().IsRegular() || info.ModTime().After(cut) {
 			continue
 		}
 		p := filepath.Join(dir, n)
@@ -320,16 +320,16 @@ func leftovers(e *host.Env, size Measure) []Area {
 		return nil
 	}
 	installed := installedIDs(e)
+	installed = append(installed, launchdLabels(e)...)
 	cut := e.Now().AddDate(0, -3, 0)
 	var out []Area
 	for _, ent := range entries {
 		id := ent.Name()
-		if !ent.IsDir() || strings.HasPrefix(id, "com.apple.") || !reverseDNS.MatchString(id) || hasOwner(id, installed) {
+		if !ent.IsDir() || strings.HasPrefix(id, "com.apple.") || !reverseDNS.MatchString(id) || hasOwner(id, installed) || sameVendor(id, installed) {
 			continue
 		}
 		p := filepath.Join(root, id)
-		info, err := os.Stat(filepath.Join(p, "Data"))
-		if err != nil || info.ModTime().After(cut) {
+		if newest(filepath.Join(p, "Data")).After(cut) {
 			continue
 		}
 		// Spotlight knows apps anywhere on the disk, including ones outside the Applications folders and their helpers.
@@ -341,6 +341,61 @@ func leftovers(e *host.Env, size Measure) []Area {
 			Cost:  "If you install that app again, it starts fresh. Undo puts it back until the Trash is emptied."})
 	}
 	return out
+}
+
+// launchdLabels are the names of the background jobs apps installed, which carry their maker's identifier even when
+// the app itself lives outside the Applications folders, such as macFUSE.
+func launchdLabels(e *host.Env) []string {
+	var out []string
+	for _, dir := range []string{"/Library/LaunchDaemons", "/Library/LaunchAgents", e.Path("Library", "LaunchAgents")} {
+		found, _ := Glob(dir + "/*.plist")
+		for _, f := range found {
+			out = append(out, strings.TrimSuffix(filepath.Base(f), ".plist"))
+		}
+	}
+	return out
+}
+
+// sameVendor says whether anything installed comes from the same maker, by the first two parts of the identifier.
+// Makers put extensions in containers whose names do not start with the app's own, like com.adobe.accmac.ACCFinderSync
+// for Creative Cloud, so while anything of theirs is installed, none of their containers is called left behind.
+func sameVendor(id string, installed []string) bool {
+	v := vendor(id)
+	if v == "" {
+		return true
+	}
+	for _, i := range installed {
+		if vendor(i) == v {
+			return true
+		}
+	}
+	return false
+}
+
+func vendor(id string) string {
+	parts := strings.Split(strings.ToLower(id), ".")
+	if len(parts) < 3 {
+		return ""
+	}
+	return parts[0] + "." + parts[1]
+}
+
+// newest is the latest change to a folder or anything directly inside it. A folder's own date moves only when an entry
+// is added or removed, not when a file in it is written.
+func newest(dir string) time.Time {
+	var t time.Time
+	if st, err := os.Stat(dir); err == nil {
+		t = st.ModTime()
+	} else {
+		return time.Now() // cannot tell, so treat it as in use
+	}
+	entries, _ := os.ReadDir(dir)
+	for _, ent := range entries {
+		if info, err := ent.Info(); err == nil && info.ModTime().After(t) {
+			t = info.ModTime()
+		}
+	}
+	return t
 }
 
 // installedIDs are the bundle identifiers of the apps in the Applications folders.

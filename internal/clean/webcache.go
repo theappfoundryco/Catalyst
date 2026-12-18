@@ -10,10 +10,11 @@ import (
 
 // webCacheDirs are the folders Chromium and every Electron app (Slack, Discord, VS Code, Teams, Notion and the rest)
 // keep beside their data rather than in the caches folder. Each one is rebuilt by the app as it needs it. Their data
-// (Local Storage, IndexedDB, Cookies) sits beside them and is never offered.
+// (Local Storage, IndexedDB, Cookies) sits beside them and is never offered, and neither is Service Worker/CacheStorage:
+// sites and installed web apps keep offline data there, which does not come back.
 var webCacheDirs = []string{
 	"Cache", "Code Cache", "GPUCache", "DawnCache", "DawnGraphiteCache", "DawnWebGPUCache", "GrShaderCache", "ShaderCache",
-	"Service Worker/CacheStorage", "Service Worker/ScriptCache", "CachedData", "CachedExtensionVSIXs", "CachedProfilesData",
+	"Service Worker/ScriptCache", "CachedData", "CachedExtensionVSIXs", "CachedProfilesData",
 }
 
 // webCache is one app's rebuildable web caches.
@@ -78,9 +79,24 @@ func webCaches(e *host.Env) []webCache {
 		if n, ok := webAppNames[b]; ok {
 			app = n
 		}
+		// On a Mac the app must be found by name, or there is no way to tell whether it is open: ChatGPT keeps its data
+		// in a folder called Codex. A folder that cannot be matched to an installed app is left alone.
+		if e.Mac() && !InstalledApp(e, app) {
+			continue
+		}
 		out = append(out, webCache{dir: dir, paths: paths, name: app})
 	}
 	return out
+}
+
+// InstalledApp says whether an app of this name is in one of the Applications folders. Tests replace it.
+var InstalledApp = func(e *host.Env, name string) bool {
+	for _, dir := range []string{"/Applications", e.Path("Applications")} {
+		if _, err := os.Stat(filepath.Join(dir, name+".app")); err == nil {
+			return true
+		}
+	}
+	return false
 }
 
 // profiles are the folder itself and, for a browser, each profile inside it.
