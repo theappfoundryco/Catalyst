@@ -115,6 +115,7 @@ func Scan(o Options) Report {
 		path, name, kind, about, owner string
 	}
 	var cands []cand
+	openSet := map[string]bool{}
 	if entries, err := os.ReadDir(cacheRoot); err == nil {
 		for _, ent := range entries {
 			n := ent.Name()
@@ -137,11 +138,24 @@ func Scan(o Options) Report {
 			}
 		}
 	}
+	// Chromium and Electron apps keep their web caches beside their data. Each goes only while its app is closed.
+	if web := webCaches(e); len(web) > 0 {
+		ps, psOK := e.Out("ps", "-axo", "command=")
+		for _, w := range web {
+			if appOpen(ps, psOK, w.name) {
+				openSet[w.name] = true
+				continue
+			}
+			for _, p := range w.paths {
+				rel, _ := filepath.Rel(w.dir, p)
+				cands = append(cands, cand{p, w.name + ": " + rel, "cache", "Web content " + w.name + " saved to open faster. It is made again when needed. Your sign-ins and data are kept.", ""})
+			}
+		}
+	}
 	var mu sync.Mutex
 	var wg sync.WaitGroup
 	slots := make(chan struct{}, 8)
 	seen := sweep.NewSeen()
-	openSet := map[string]bool{}
 	for _, c := range cands {
 		c := c
 		if isRunning(c.owner, filepath.Base(c.path), running) {
