@@ -7,6 +7,7 @@ import (
 	"os"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/theappfoundryco/catalyst/internal/run"
 )
@@ -148,4 +149,75 @@ func TestReclaimIsOnTheHealthTab(t *testing.T) {
 		}
 	}
 	t.Error("Reclaim is not on the home screen")
+}
+
+// A background-only app, like a cloud suite's helper, never answers a request to quit, so it is listed and never offered.
+func TestReclaimNeverOffersToQuitABackgroundApp(t *testing.T) {
+	a, out, f := reclaimMac(t)
+	me := os.Getuid()
+	f.Replies["ps -A -o pid=,ppid=,uid=,rss=,pcpu=,etime=,tty=,comm="] = run.Result{Stdout: fmt.Sprintf(`
+ 90300     1  %[1]d 400000 2.0  03:10:00 ??  /Applications/Web Browser.app/Contents/MacOS/Web Browser
+ 90700     1  %[1]d  36000 0.0  03:10:00 ??  /Library/Application Support/Suite/Suite Service.app/Contents/MacOS/Suite Service
+`, me)}
+	f.Replies["plutil -extract LSBackgroundOnly raw -o - /Library/Application Support/Suite/Suite Service.app/Contents/Info.plist"] = run.Result{Stdout: "true\n"}
+	a.inSession = true
+	a.U.Marks = true
+	cmdReclaim(a, nil)
+	keys := map[string]bool{}
+	for _, r := range a.outcome.Rows {
+		for _, k := range r.Keys {
+			keys[strings.Join(k.Args, " ")] = true
+		}
+	}
+	if keys["reclaim quit Suite Service"] || !keys["reclaim quit Web Browser"] {
+		t.Errorf("keys = %v", keys)
+	}
+	if !strings.Contains(out.String(), "runs in the background") {
+		t.Error(out.String())
+	}
+	a.U.Yes = true
+	cmdReclaim(a, []string{"quit", "Suite Service"})
+	for _, c := range f.Calls {
+		if strings.HasPrefix(c, "osascript") {
+			t.Fatalf("asked a background app to quit: %q", c)
+		}
+	}
+	if !strings.Contains(out.String(), "not asked to quit") || a.outcome.Changed {
+		t.Error(out.String())
+	}
+}
+
+func TestReclaimSaysWhyAQuitFailed(t *testing.T) {
+	for _, c := range []struct {
+		r    run.Result
+		want string
+	}{
+		{run.Result{Code: 1, Stderr: "execution error: Not authorized to send Apple events to Web Browser. (-1743)"}, "Automation"},
+		{run.Result{Code: 1, Stderr: "execution error: Web Browser got an error: AppleEvent timed out. (-1712)"}, "did not answer"},
+		{run.Result{TimedOut: true}, "did not answer"},
+		{run.Result{Code: 1, Stderr: "something else"}, "could not be asked"},
+	} {
+		got := quitFailed("Web Browser", c.r)
+		if !strings.Contains(got, c.want) {
+			t.Errorf("%+v: %q, want %q", c.r, got, c.want)
+		}
+		if c.want != "Automation" && strings.Contains(got, "Automation") {
+			t.Errorf("%+v blames Automation: %q", c.r, got)
+		}
+	}
+	if quitWait > 10*time.Second {
+		t.Errorf("a quit can hold the screen for %v", quitWait)
+	}
+}
+
+func TestReclaimReportsAnAppThatDoesNotAnswer(t *testing.T) {
+	a, out, f := reclaimMac(t)
+	f.Replies[`osascript -e quit app "Web Browser"`] = run.Result{TimedOut: true, Code: -1}
+	a.U.Yes = true
+	if code := cmdReclaim(a, []string{"quit", "Web Browser"}); code != ExitIssues {
+		t.Errorf("exit %d", code)
+	}
+	if s := out.String(); !strings.Contains(s, "did not answer") || strings.Contains(s, "Automation") {
+		t.Error(s)
+	}
 }

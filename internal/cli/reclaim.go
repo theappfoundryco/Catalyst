@@ -3,6 +3,7 @@ package cli
 import (
 	"fmt"
 	"os"
+	"path/filepath"
 	"strconv"
 	"strings"
 	"syscall"
@@ -10,6 +11,7 @@ import (
 
 	"github.com/theappfoundryco/catalyst/internal/journal"
 	"github.com/theappfoundryco/catalyst/internal/reclaim"
+	"github.com/theappfoundryco/catalyst/internal/run"
 	"github.com/theappfoundryco/catalyst/internal/session"
 	"github.com/theappfoundryco/catalyst/internal/ui"
 )
@@ -163,6 +165,8 @@ func cmdReclaim(a *App, args []string) int {
 			note = "this is Catalyst"
 		case ap.Kept:
 			note = "Catalyst runs in it"
+		case a.background(ap):
+			note = "runs in the background"
 		case a.canQuit(ap):
 			keys = append(keys, goTo("s", "quit it", "Reclaim", "reclaim", "quit", ap.Name))
 		case !ap.Mine:
@@ -238,7 +242,22 @@ func ago(d time.Duration) string {
 // canQuit is true for an app this user runs, with a main program to ask, outside the system, on a Mac. Quitting goes
 // through the app's own Quit, so it can ask to save. Linux has no single way to do that, so there the app is listed only.
 func (a *App) canQuit(ap reclaim.App) bool {
-	return a.E.Mac() && ap.Mine && !ap.System && !ap.Kept && ap.Main > 0 && safeAppName(ap.Name)
+	return a.E.Mac() && ap.Mine && !ap.System && !ap.Kept && ap.Main > 0 && safeAppName(ap.Name) && !a.background(ap)
+}
+
+// background is true for an app that says in its Info.plist that it runs in the background only: no window, no menu,
+// no Dock icon. Such an app is started and kept by another one, and it may never answer a request to quit, which
+// would leave the question hanging. It is listed, never offered to quit.
+func (a *App) background(ap reclaim.App) bool {
+	if !a.E.Mac() || ap.Bundle == "" || ap.System || !ap.Mine {
+		return false
+	}
+	out, ok := a.E.Out("plutil", "-extract", "LSBackgroundOnly", "raw", "-o", "-", filepath.Join(ap.Bundle, "Contents", "Info.plist"))
+	switch strings.ToLower(strings.TrimSpace(out)) {
+	case "true", "1", "yes":
+		return ok
+	}
+	return false
 }
 
 // selfName is the name Catalyst's own process is listed under.
@@ -341,6 +360,22 @@ func (a *App) stopLeftover(pid int) int {
 	return ExitOK
 }
 
+// quitWait is how long an app has to answer a request to quit. One that is busy or never answers would otherwise hold
+// the screen for the two minutes macOS gives it.
+const quitWait = 10 * time.Second
+
+// quitFailed says why a request to quit did not go through. AppleScript's own error numbers tell the cases apart:
+// -1743 is macOS refusing the terminal, -1712 is the app not answering in time.
+func quitFailed(name string, r run.Result) string {
+	switch {
+	case strings.Contains(r.Stderr, "(-1743)"):
+		return "macOS did not let the terminal ask " + name + " to quit. Quit it from its menu instead. To allow it, see System Settings, Privacy & Security, Automation."
+	case r.TimedOut || strings.Contains(r.Stderr, "(-1712)"):
+		return name + " did not answer, so it is still open. Quit it from its own menu."
+	}
+	return name + " could not be asked to quit. Quit it from its own menu."
+}
+
 // quitApp asks an app to quit through its own Quit, as Cmd-Q would. It can still ask to save, and it is never forced:
 // an app that stays open is waiting on its owner.
 func (a *App) quitApp(name string) int {
@@ -352,10 +387,13 @@ func (a *App) quitApp(name string) int {
 	}
 	procs, _ := a.procs()
 	var app *reclaim.App
-	var kept bool
+	var kept, behind bool
 	for _, ap := range reclaim.Group(procs, os.Getuid(), reclaim.Lineage(procs, os.Getpid())) {
 		if strings.EqualFold(ap.Name, name) && ap.Kept {
 			kept = true
+		}
+		if strings.EqualFold(ap.Name, name) && a.background(ap) {
+			behind = true
 		}
 		if strings.EqualFold(ap.Name, name) && a.canQuit(ap) {
 			app = &ap
@@ -366,6 +404,10 @@ func (a *App) quitApp(name string) int {
 	case kept:
 		u.Stop("Catalyst is running inside " + ui.Printable(name) + ", so it stays open.")
 		return ExitIssues
+	case behind:
+		u.Say("  " + u.Dim(ui.Printable(name)+" runs in the background, with no window or menu, so it is not asked to quit. Quitting the app that started it closes it too."))
+		u.Blank()
+		return ExitOK
 	case app == nil:
 		u.Say("  " + u.Dim(ui.Printable(name)+" is not an open app that Reclaim can quit."))
 		u.Blank()
@@ -379,10 +421,10 @@ func (a *App) quitApp(name string) int {
 	}
 	a.outcome.Changed = true
 	script := `quit app "` + app.Name + `"`
-	r := a.E.Run.Run(30*time.Second, "osascript", "-e", script)
+	r := a.E.Run.Run(quitWait, "osascript", "-e", script)
 	a.Journal.Add(journal.Entry{Time: a.E.Now(), Batch: journal.NewBatch(a.E.Now()), Kind: journal.KindRun, Title: "Asked " + app.Name + " to quit", Command: []string{"osascript", "-e", script}})
 	if !r.OK() {
-		u.Stop("macOS did not let the terminal ask " + app.Name + " to quit. Quit it from its menu instead. To allow it, see System Settings, Privacy & Security, Automation.")
+		u.Stop(quitFailed(app.Name, r))
 		return ExitIssues
 	}
 	for i := 0; i < 25; i++ {
