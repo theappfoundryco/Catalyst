@@ -621,7 +621,7 @@ func TestHeaderFollowsWhatJustHappened(t *testing.T) {
 func TestKitDressesForWinter(t *testing.T) {
 	a, _ := testApp(t, "darwin")
 	for i := 0; i < 2; i++ {
-		for month, want := range map[time.Month]bool{time.November: false, time.December: true, time.February: true, time.March: false} {
+		for month, want := range map[time.Month]bool{time.October: false, time.December: true, time.February: true, time.March: false} {
 			a.E.Now = func() time.Time { return time.Date(2026, month, 10, 9, 0, 0, 0, time.Local) }
 			if got := a.header().Winter; got != want {
 				t.Errorf("%s: hat is %v", month, got)

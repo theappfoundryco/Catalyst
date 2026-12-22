@@ -17,10 +17,10 @@ var hat = []string{
 
 const hatAboveEars = 2
 
-// Winter says whether Kit wears the hat on this day: December, January and February.
+// Winter says whether Kit wears the hat on this day: from 15 November to the end of February.
 func Winter(t time.Time) bool {
 	m := t.Month()
-	return m == time.December || m <= time.February
+	return m == time.November && t.Day() >= 15 || m == time.December || m <= time.February
 }
 
 // Pixels returns the mood's grid, with the hat on in winter. An unknown mood is idle. The doctor keeps the nurse's cap.

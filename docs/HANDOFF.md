@@ -51,7 +51,7 @@ Files on a person's machine: the program in `~/.local/bin`, `~/.local/state/cata
 
 ### Kit's winter hat
 
-`internal/kit/winter.go` draws one hat over every mood from December to February (`kit.Winter`), so a new mood gets it for free. The doctor keeps the nurse's cap. `kit.Sprites` stays hatless, and the app icon and README art are drawn from it, so they do not change with the season. The terminal reads the date from `host.Env.Now`, which the demo pins to March. The desktop Kit carries both sets of sprites and reads the month at every draw, so its month list in `desk/main.swift` must match `kit.Winter`. It is winter by the calendar of the northern half of the world, with no setting.
+`internal/kit/winter.go` draws one hat over every mood from 15 November to the end of February (`kit.Winter`), so a new mood gets it for free. The doctor keeps the nurse's cap. `kit.Sprites` stays hatless, and the app icon and README art are drawn from it, so they do not change with the season. The terminal reads the date from `host.Env.Now`, which the demo pins to March. The desktop Kit carries both sets of sprites and reads the date at every draw, so `isWinter` in `desk/main.swift` must match `kit.Winter`. It is winter by the calendar of the northern half of the world, with no setting.
 
 ### The desktop Kit (`desk/`)
 

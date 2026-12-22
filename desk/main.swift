@@ -9,10 +9,12 @@ let everySprite = Array(sprites.values) + Array(winterSprites.values)
 let maxW = everySprite.map { $0.map(\.count).max() ?? 0 }.max() ?? 0
 let maxH = everySprite.map(\.count).max() ?? 0
 
-// Kit wears a woolly hat in December, January and February, the same months as in the terminal (kit.Winter). Read at
+// Kit wears a woolly hat from 15 November to the end of February, the same days as in the terminal (kit.Winter). Read at
 // every draw, and Kit blinks a few times a minute, so the hat comes and goes by itself in a Kit left running.
 func isWinter(_ day: Date = Date()) -> Bool {
-    [12, 1, 2].contains(Calendar(identifier: .gregorian).component(.month, from: day))
+    let d = Calendar(identifier: .gregorian).dateComponents([.month, .day], from: day)
+    guard let month = d.month, let date = d.day else { return false }
+    return month == 11 && date >= 15 || month == 12 || month <= 2
 }
 
 @MainActor

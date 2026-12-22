@@ -45,7 +45,7 @@ func TestAnUnknownMoodStillDraws(t *testing.T) {
 
 func TestTheHatIsForWinter(t *testing.T) {
 	for day, want := range map[string]bool{
-		"2026-11-30": false, "2026-12-01": true, "2026-12-31": true, "2027-01-15": true, "2027-02-28": true, "2028-02-29": true, "2027-03-01": false, "2027-07-01": false,
+		"2026-11-01": false, "2026-11-14": false, "2026-11-15": true, "2026-11-30": true, "2026-12-01": true, "2026-10-20": false, "2026-12-31": true, "2027-01-15": true, "2027-02-28": true, "2028-02-29": true, "2027-03-01": false, "2027-07-01": false,
 	} {
 		d, err := time.Parse("2006-01-02", day)
 		if err != nil {
