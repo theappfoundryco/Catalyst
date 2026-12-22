@@ -5,8 +5,17 @@
 import AppKit
 import ServiceManagement
 
-let maxW = sprites.values.map { $0.map(\.count).max() ?? 0 }.max() ?? 0
-let maxH = sprites.values.map(\.count).max() ?? 0
+let everySprite = Array(sprites.values) + Array(winterSprites.values)
+let maxW = everySprite.map { $0.map(\.count).max() ?? 0 }.max() ?? 0
+let maxH = everySprite.map(\.count).max() ?? 0
+
+// Kit wears a woolly hat from 15 November to the end of February, the same days as in the terminal (kit.Winter). Read at
+// every draw, and Kit blinks a few times a minute, so the hat comes and goes by itself in a Kit left running.
+func isWinter(_ day: Date = Date()) -> Bool {
+    let d = Calendar(identifier: .gregorian).dateComponents([.month, .day], from: day)
+    guard let month = d.month, let date = d.day else { return false }
+    return month == 11 && date >= 15 || month == 12 || month <= 2
+}
 
 @MainActor
 final class KitView: NSView {
@@ -23,7 +32,7 @@ final class KitView: NSView {
     override var isFlipped: Bool { true }
 
     override func draw(_ dirtyRect: NSRect) {
-        guard let rows = sprites[mood], let ctx = NSGraphicsContext.current?.cgContext else { return }
+        guard let rows = (isWinter() ? winterSprites : sprites)[mood], let ctx = NSGraphicsContext.current?.cgContext else { return }
         // Sit on the bottom edge: rows are drawn from the bottom up, so moods of every height share the same floor.
         let top = CGFloat(maxH - rows.count)
         for (y, row) in rows.enumerated() {

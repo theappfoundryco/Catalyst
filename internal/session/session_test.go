@@ -121,13 +121,15 @@ func TestEveryMoodFitsTheSameSlot(t *testing.T) {
 		if w := kit.Width(mood); w > kitColumns {
 			t.Fatalf("%s is %d wide, and the slot is %d", mood, w, kitColumns)
 		}
-		lines := headerLines(u, Header{Lines: []string{"name"}}, mood, true, 100)
-		if len(lines) != kitRows {
-			t.Fatalf("%s: %d lines", mood, len(lines))
-		}
-		last := lines[kitRows-1]
-		if at := ui.Visible(last[:strings.Index(last, "name")]); at != 2+kitColumns+2 {
-			t.Fatalf("%s: text starts at column %d", mood, at)
+		for _, winter := range []bool{false, true} {
+			lines := headerLines(u, Header{Lines: []string{"name"}, Winter: winter}, mood, true, 100)
+			if len(lines) != kitRows {
+				t.Fatalf("%s: %d lines", mood, len(lines))
+			}
+			last := lines[kitRows-1]
+			if at := ui.Visible(last[:strings.Index(last, "name")]); at != 2+kitColumns+2 {
+				t.Fatalf("%s: text starts at column %d", mood, at)
+			}
 		}
 	}
 }

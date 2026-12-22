@@ -30,6 +30,7 @@ func (a *App) header() session.Header {
 	if mood == "" {
 		mood = kit.Idle
 	}
+	winter := kit.Winter(a.E.Now())
 	machine := "Your Mac"
 	if !a.E.Mac() {
 		machine = "This computer"
@@ -42,7 +43,7 @@ func (a *App) header() session.Header {
 		if a.reaction.line != "" {
 			lines = append(lines, a.reaction.line)
 		}
-		return session.Header{Mood: mood, Lines: lines, Health: -1}
+		return session.Header{Mood: mood, Lines: lines, Health: -1, Winter: winter}
 	}
 	last := h[len(h)-1]
 	fresh := a.E.Now().Sub(last.Date) < 24*time.Hour
@@ -50,7 +51,7 @@ func (a *App) header() session.Header {
 	if a.reaction.line != "" {
 		lines = append(lines, a.reaction.line)
 	}
-	return session.Header{Mood: mood, Lines: lines, Health: last.Score, Fresh: fresh}
+	return session.Header{Mood: mood, Lines: lines, Health: last.Score, Fresh: fresh, Winter: winter}
 }
 
 type statusReport struct {
