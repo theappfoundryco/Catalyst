@@ -3,7 +3,7 @@
   python3 -m venv .cache/venv && .cache/venv/bin/pip install pyte pillow
   .cache/venv/bin/python demo/shots.py
 Mac only, for its fonts. Nothing here reads your own setup: the doctor shot uses demo/main.go, the rest use a throwaway home folder."""
-import fcntl, json, os, pty, select, shutil, struct, subprocess, sys, tempfile, termios, time
+import fcntl, os, pty, select, shutil, struct, subprocess, sys, tempfile, termios, time
 import pyte
 from PIL import Image, ImageDraw, ImageFont
 
@@ -185,30 +185,60 @@ def main():
 
 
 def art():
-    sys.path.insert(0, os.path.dirname(__file__))
-    sprites = json.loads(subprocess.run(["go", "run", "./demo/sprites"], cwd=ROOT, capture_output=True, text=True, check=True).stdout)
-    pal, moods = sprites["palette"], sprites["moods"]
-    def svg(rows, name, title):
-        w, h = len(rows[0]), len(rows)
-        rects = "".join(f'<rect x="{x}" y="{y}" width="1.02" height="1.02" fill="{pal[c]}"/>' for y, r in enumerate(rows) for x, c in enumerate(r) if c != ".")
-        open(os.path.join(OUT, name), "w").write(f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {w} {h}" width="{w*8}" height="{h*8}" role="img" aria-label="{title}" shape-rendering="crispEdges"><title>{title}</title>{rects}</svg>\n')
-    svg(moods["idle"], "kit.svg", "Kit, the Catalyst cat")
-    svg(moods["doctor"], "kit-doctor.svg", "Kit in a doctor's hat")
+    # Kit as it is on the desktop, drawn by the app's own code
+    tmp = tempfile.mkdtemp(prefix="catalyst-art-")
+    tool = os.path.join(tmp, "draw")
+    subprocess.run(["swiftc", "-O", "-o", tool, "demo/desk/main.swift", "desk/Art.swift", "desk/Scene.swift"], cwd=ROOT, check=True)
+    subprocess.run([tool, tmp], check=True)
+    pic = lambda name: Image.open(os.path.join(tmp, name + ".png")).convert("RGBA")
+
+    def svg(name, file, title):
+        im = pic(name)
+        im = im.crop(im.getbbox())
+        rects = []
+        for y in range(im.height):
+            x = 0
+            while x < im.width:
+                c, start = im.getpixel((x, y)), x
+                while x < im.width and im.getpixel((x, y)) == c:
+                    x += 1
+                if c[3]:
+                    rects.append(f'<rect x="{start}" y="{y}" width="{x - start}" height="1.02" fill="#{c[0]:02X}{c[1]:02X}{c[2]:02X}"/>')
+        with open(os.path.join(OUT, file), "w") as f:
+            f.write(f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {im.width} {im.height}" width="{im.width * 8}" height="{im.height * 8}" role="img" aria-label="{title}" shape-rendering="crispEdges"><title>{title}</title>{"".join(rects)}</svg>\n')
+
+    svg("kit", "kit.svg", "Kit, the Catalyst cat")
+    svg("doctor", "kit-doctor.svg", "Kit in a doctor's cap")
+
+    # the winter scene, on a dark card so the snow shows on a light page too
+    frames = []
+    for name in sorted(n[:-4] for n in os.listdir(tmp) if n.startswith("scene-")):
+        im = pic(name)
+        card = Image.new("RGB", (im.width + 8, im.height + 8), BG)
+        card.paste(im, (4, 5), im)
+        frames.append(card.resize((card.width * 8, card.height * 8), Image.NEAREST))
+    strip = Image.new("RGB", (frames[0].width, frames[0].height * len(frames[::20])))
+    for i, f in enumerate(frames[::20]):
+        strip.paste(f, (0, i * f.height))
+    pal = strip.quantize(64, dither=Image.Dither.NONE)
+    frames = [f.quantize(palette=pal, dither=Image.Dither.NONE) for f in frames]
+    path = os.path.join(OUT, "kit-winter.gif")
+    frames[0].save(path, save_all=True, append_images=frames[1:], duration=50, loop=0, optimize=True)
+    print(path, os.path.getsize(path) // 1024, "KB")
+
     # the GitHub social preview: upload it by hand under Settings, General
     img = Image.new("RGB", (1280, 640), BG)
     d = ImageDraw.Draw(img)
-    rows = moods["doctor"]
-    px = 26
-    x0, y0 = 120, (640 - len(rows) * px) // 2
-    for y, r in enumerate(rows):
-        for x, c in enumerate(r):
-            if c != ".":
-                d.rectangle([x0 + x * px, y0 + y * px, x0 + (x + 1) * px - 1, y0 + (y + 1) * px - 1], fill=pal[c])
-    d.text((590, 225), "Catalyst", font=ImageFont.truetype("/System/Library/Fonts/Menlo.ttc", 88, index=1), fill="#f4f7fb")
+    kit = pic("doctor")
+    kit = kit.crop(kit.getbbox())
+    kit = kit.resize((kit.width * 14, kit.height * 14), Image.NEAREST)
+    img.paste(kit, (100, (640 - kit.height) // 2), kit)
+    d.text((610, 225), "Catalyst", font=ImageFont.truetype("/System/Library/Fonts/Menlo.ttc", 88, index=1), fill="#f4f7fb")
     small = ImageFont.truetype("/System/Library/Fonts/Menlo.ttc", 32)
-    d.text((594, 340), "The doctor for your dev", font=small, fill="#94a3b6")
-    d.text((594, 384), "environment. macOS and Linux.", font=small, fill="#94a3b6")
+    d.text((614, 340), "The doctor for your dev", font=small, fill="#94a3b6")
+    d.text((614, 384), "environment. macOS and Linux.", font=small, fill="#94a3b6")
     img.save(os.path.join(OUT, "social-preview.png"), optimize=True)
+    shutil.rmtree(tmp, ignore_errors=True)
 
 
 if __name__ == "__main__":

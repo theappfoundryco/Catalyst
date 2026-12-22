@@ -36,7 +36,7 @@ func (s slowRunner) Run(t time.Duration, name string, args ...string) run.Result
 }
 
 func main() {
-	version.Version = "0.1.1" // a screenshot should not say "dev"
+	version.Version = "0.5.0" // a screenshot should not say "dev"
 	home, err := os.MkdirTemp("", "catalyst-demo-")
 	if err != nil {
 		panic(err)

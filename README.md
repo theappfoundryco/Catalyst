@@ -1,6 +1,6 @@
 <div align="center">
 
-<img src=".github/assets/kit-doctor.svg" alt="Kit, the Catalyst cat, in a doctor's hat" width="140">
+<img src=".github/assets/kit-doctor.svg" alt="Kit, the Catalyst cat, in a doctor's cap" width="180">
 
 # Catalyst
 
@@ -20,7 +20,7 @@ curl -fsSL https://raw.githubusercontent.com/theappfoundryco/catalyst/main/get.s
 
 <div align="center">
 
-<img src=".github/assets/session.png" alt="The Catalyst home screen on an invented machine: Kit, a greeting, the health score with its dot, and the list of commands" width="100%">
+<img src=".github/assets/session.png" alt="Catalyst's home screen on an invented machine: Kit, a greeting, how the machine is doing, and the tabs Home, Clean up, Health, Developer and Catalyst" width="100%">
 
 *An invented machine.*
 
@@ -36,7 +36,7 @@ None of that is hard to fix. It is hard to notice. Catalyst looks at the machine
 
 | Area | What it does |
 |---|---|
-| **The list** | `catalyst` on its own, or `kit` for short, opens one list on the terminal's separate screen, so nothing piles up in your scrollback. Arrows move, Enter opens, Esc goes back, Ctrl-C twice leaves. It greets you by name, and a dot beside your health score breathes in its colour, faster when something needs you. |
+| **Home** | `catalyst` on its own, or `kit` for short, opens on the terminal's separate screen, so nothing piles up in your scrollback. Home greets you by name and says how the machine is doing, and everything else is in four tabs: Clean up, Health, Developer and Catalyst. Left and right change tab, up and down move, Enter opens, Esc goes back, Ctrl-C twice leaves. |
 | **Doctor** | Every check at once, a health score and a trend. Each finding opens a guide: why it matters, the real file and line, and numbered steps, with keys to edit, fix, copy or open the right Settings page. `r` checks again. |
 | **Sweep** | Build artifacts from old projects, and only the ones git confirms are disposable. |
 | **Clean** | App caches and old logs, which rebuild themselves. Open apps are left alone, and each row shows its path and opens in Finder. |
@@ -161,9 +161,21 @@ Exit codes: 0 fine, 1 issues found, 2 usage error, 3 a check could not run. Colo
 
 ## Meet Kit
 
-<img align="right" src=".github/assets/kit.svg" alt="Kit" width="120">
+<img align="right" src=".github/assets/kit.svg" alt="Kit" width="150">
 
-Cat + alyst. Kit lives in one place, the top of the home screen, and never follows you into a command or a script. Its mood is real information about what just happened: a doctor's hat after a checkup, alarmed only for something critical, a party only on a clean 100, and pleased after a sweep. From mid-November to the end of February it wears a woolly hat. `catalyst config set animations off` keeps Kit and the health dot still. On a Mac, Kit can also sit on the edge of your screen: Home, where Catalyst opens, has the switch. In winter a small snowman visits it there now and then, with a switch of its own. Adding a mood is one of the friendliest first pull requests here.
+Cat + alyst. In the terminal, Kit lives in one place, the top of the home screen, and never follows you into a command or a script. Its mood is real information about what just happened: a doctor's cap after a checkup, alarmed only for something critical, a party only on a clean 100, and pleased after a sweep. `catalyst config set animations off` keeps Kit and the health dot still.
+
+On a Mac, Kit can also sit on the edge of your screen. The switch is on Home, where Catalyst opens.
+
+<div align="center">
+
+<img src=".github/assets/kit-winter.gif" alt="Kit on the desktop in a red woolly hat: a small snowman builds itself beside Kit and melts, then Kit skates a little turn" width="420">
+
+</div>
+
+From mid-November to the end of February Kit wears a woolly hat, and on the desktop a small snowman visits now and then. The snowman has its own switch on Home, and never appears with Reduce Motion on.
+
+Adding a mood is one of the friendliest first pull requests here.
 
 ## Documentation and community
 
