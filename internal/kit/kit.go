@@ -65,20 +65,9 @@ func code(c byte, truecolor, background bool) string {
 	return fmt.Sprintf("\033[%d;5;%dm", layer, to256(r, g, b))
 }
 
-// cells fits a mood to the terminal's character cells, two pixels tall: an empty half row goes under the paws, so that
-// the eyes, the hat and the body fill whole cells, which draw without seams.
-func cells(rows []string) []string {
-	empty := strings.Repeat(".", len(rows[0]))
-	out := append(append([]string{}, rows...), empty)
-	if len(out)%2 == 1 {
-		out = append([]string{empty}, out...)
-	}
-	return out
-}
-
 // Render returns the mood as terminal lines, with the hat on in winter. An unknown mood draws idle.
 func Render(mood string, truecolor, winter bool) []string {
-	rows := cells(Pixels(mood, winter))
+	rows := Pixels(mood, winter)
 	width := len(rows[0])
 	lines := make([]string, 0, len(rows)/2)
 	for y := 0; y+1 < len(rows); y += 2 {

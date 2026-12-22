@@ -109,26 +109,30 @@ func TestTheNearestColours(t *testing.T) {
 	}
 }
 
-// In the terminal an eye fills whole cells, the tail touches the body, and every mood is as tall as the others.
-func TestCellsKeepKitWhole(t *testing.T) {
+// Terminal leaves a hairline at the foot of a half filled cell. It shows as a loose line when the lower half is empty, so
+// Kit's own body never ends in half a cell, an eye fills whole ones, and the tail touches the body.
+func TestKitLeavesNoLooseLines(t *testing.T) {
 	for mood := range Sprites {
 		for _, winter := range []bool{false, true} {
-			got, want := cells(Pixels(mood, winter)), 10
+			got, want := Pixels(mood, winter), 10
 			if winter && mood != Doctor {
 				want = 12
 			}
 			if len(got) != want {
-				t.Errorf("%s: %d rows, want %d", mood, len(got), want)
+				t.Fatalf("%s: %d rows, want %d", mood, len(got), want)
 			}
-			for y := 0; y < len(got) && (mood == Idle || mood == Wag || mood == Doctor || mood == Alarm); y += 2 {
-				for x := range got[y] {
-					if (got[y][x] == 'E') != (got[y+1][x] == 'E') {
+			for y := 0; y < len(got); y += 2 {
+				for x := 1; x < 12; x++ {
+					if got[y][x] != '.' && got[y+1][x] == '.' {
+						t.Errorf("%s: %q over nothing at %d, %d", mood, got[y][x], x, y)
+					}
+					if whole := mood == Idle || mood == Wag || mood == Doctor || mood == Alarm; whole && (got[y][x] == 'E') != (got[y+1][x] == 'E') {
 						t.Errorf("%s: an eye is split across cells", mood)
 					}
 				}
 			}
-			if body := got[len(got)-3]; mood != Scan && mood != Sweep && body[11:13] != "KD" {
-				t.Errorf("%s: the tail does not touch the body: %q", mood, body)
+			if foot := got[len(got)-1]; mood != Scan && mood != Sweep && foot[11:13] != "KD" {
+				t.Errorf("%s: the tail does not touch the body: %q", mood, foot)
 			}
 		}
 	}

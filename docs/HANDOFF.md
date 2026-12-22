@@ -51,7 +51,7 @@ Files on a person's machine: the program in `~/.local/bin`, `~/.local/state/cata
 
 ### Kit in the terminal
 
-The terminal's Kit (`internal/kit/sprites.go`) is the desktop's (`desk/Art.swift`) at half its detail: the same ears, cheeks, low body, small paws, tail and hat. Change one and change the other, since people see them side by side. `kit.Render` paints with backgrounds and ▄, matches to the nearest of the 256 colours, and puts an empty half row under the paws (`cells`), so the eyes, hat and body fill whole characters, all because of how Terminal.app draws. With the hat on, the header is one line taller. The app icon keeps its own plainer Kit in `desk/gen/icon.go`.
+The terminal's Kit (`internal/kit/sprites.go`) is the desktop's (`desk/Art.swift`) at half its detail: the same ears, cheeks, low body, small paws, tail and hat. Change one and change the other, since people see them side by side. `kit.Render` paints with backgrounds and ▄, matches to the nearest of the 256 colours, and the sprites are laid out so that the eyes, hat and body fill whole characters, all because of how Terminal.app draws: it leaves a hairline at the foot of a half filled one, which showed as loose lines under the paws. With the hat on, the header is one line taller. The app icon keeps its own plainer Kit in `desk/gen/icon.go`.
 
 ### Kit's winter hat
 
