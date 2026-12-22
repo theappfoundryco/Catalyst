@@ -218,3 +218,17 @@ func TestTheWinterSwitch(t *testing.T) {
 		t.Error("ran an old Kit")
 	}
 }
+
+// Every verdict fits beside Kit in an 80 column window, the size Terminal opens at: 55 columns, two of them the dot's.
+func TestHomeVerdictsFitAnOrdinaryWindow(t *testing.T) {
+	for _, machine := range []string{"Your Mac", "This computer"} {
+		for _, v := range []string{
+			homeVerdict(machine, 0, 0, 0, false), homeVerdict(machine, 40, 2, 5, true), homeVerdict(machine, 90, 0, 1, true),
+			homeVerdict(machine, 70, 0, 4, true), homeVerdict(machine, 100, 0, 0, true), homeVerdict(machine, 50, 0, 0, true),
+		} {
+			if n := ui.Visible(v) + 2; n > 55 {
+				t.Errorf("%d columns: %q", n, v)
+			}
+		}
+	}
+}

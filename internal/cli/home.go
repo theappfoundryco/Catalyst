@@ -71,9 +71,9 @@ func homeVerdict(machine string, score, critical, issues int, checked bool) stri
 	case critical > 0:
 		return say("Your Mac could use a little care.")
 	case issues == 1:
-		return say("Your Mac is doing well. One thing could use a look.")
+		return say("Your Mac is doing well. One thing to look at.")
 	case issues > 1:
-		return say("Your Mac is doing well. A few things could use a look.")
+		return say("Your Mac is doing well. A few things to look at.")
 	case score >= 80:
 		return say("Your Mac is in good shape.")
 	}
