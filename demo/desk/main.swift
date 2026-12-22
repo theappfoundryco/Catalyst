@@ -15,9 +15,14 @@ func capped() -> Canvas {
     let x = Pose.left, y = Pose.top, white: UInt32 = 0xFFFFFF, soft: UInt32 = 0xDCE8F7, shade: UInt32 = 0xB9CCE4
     for (row, a, b) in [(-5, 10, 15), (-4, 9, 16), (-3, 8, 17), (-2, 8, 17), (-1, 7, 18), (0, 7, 18), (1, 7, 18), (2, 7, 18), (3, 7, 18), (4, 8, 17)] {
         c.box(x + a, y + row, x + b, y + row, white)
-        c.box(x + b - 1, y + row, x + b, y + row, soft)
+        c.box(x + b - 2, y + row, x + b, y + row, soft)
     }
-    c.box(x + 7, y + 3, x + 18, y + 3, soft)
+    // an edge all round, or the white cap disappears on a white page
+    for (row, a, b) in [(-5, 10, 15), (-4, 9, 9), (-4, 16, 16), (-3, 8, 8), (-3, 17, 17), (-2, 8, 8), (-2, 17, 17), (-1, 7, 7), (-1, 18, 18),
+                        (0, 7, 7), (0, 18, 18), (1, 7, 7), (1, 18, 18), (2, 7, 7), (2, 18, 18), (3, 7, 7), (3, 18, 18)] {
+        c.box(x + a, y + row, x + b, y + row, shade)
+    }
+    c.box(x + 8, y + 3, x + 17, y + 3, soft)
     c.box(x + 8, y + 4, x + 17, y + 4, shade)
     c.box(x + 12, y - 4, x + 13, y + 1, Ink.wool)
     c.box(x + 10, y - 2, x + 15, y - 1, Ink.wool)
