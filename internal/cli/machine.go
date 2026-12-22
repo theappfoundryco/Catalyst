@@ -1678,7 +1678,7 @@ func (a *App) shadows() []shadow {
 }
 
 func cmdConfig(a *App, args []string) int {
-	fs := a.flags("config", "[set name NAME | set animations on|off | set desktop on|off] [--dry-run]")
+	fs := a.flags("config", "[set name NAME | set animations on|off | set desktop on|off | set winter on|off] [--dry-run]")
 	if code, ok := a.parse(fs, args); !ok {
 		return code
 	}
@@ -1740,6 +1740,12 @@ func cmdConfig(a *App, args []string) int {
 			return ExitUsage
 		}
 		return a.setDesk(fs.Arg(2) == "on")
+	case "winter":
+		if fs.NArg() != 3 || (fs.Arg(2) != "on" && fs.Arg(2) != "off") {
+			fs.Usage()
+			return ExitUsage
+		}
+		return a.setWinter(fs.Arg(2) == "on")
 	default:
 		fs.Usage()
 		return ExitUsage

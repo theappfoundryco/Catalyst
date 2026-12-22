@@ -1,13 +1,17 @@
 package cli
 
 import (
+	"bytes"
+	"fmt"
 	"os"
 	"regexp"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/theappfoundryco/catalyst/internal/run"
 	"github.com/theappfoundryco/catalyst/internal/session"
+	"github.com/theappfoundryco/catalyst/internal/ui"
 )
 
 func TestParseDeskPSFindsOnlyThisUsersKit(t *testing.T) {
@@ -121,6 +125,110 @@ func TestUninstallListsTheDesktopKitAndDryRunKeepsIt(t *testing.T) {
 	for _, c := range f.Calls {
 		if strings.Contains(c, "--hide") {
 			t.Fatal("a dry run hid the app")
+		}
+	}
+}
+
+// winterMac is deskMac with Kit on screen, on a day in December, and a copy of the app that can play the scene.
+func winterMac(t *testing.T) (*App, *run.Fake, string) {
+	t.Helper()
+	a, f, app := deskMac(t)
+	put(t, app+"/Contents/Info.plist", "<plist><dict><key>CatalystWinterScene</key><true/></dict></plist>")
+	f.Replies["ps -A -o pid=,uid=,comm="] = run.Result{Stdout: fmt.Sprintf("  10 %d %s%s\n", os.Getuid(), app, deskExec)}
+	f.Replies[app+deskExec+" --winter on"] = run.Result{}
+	f.Replies[app+deskExec+" --winter off"] = run.Result{}
+	a.E.Now = func() time.Time { return time.Date(2026, 12, 23, 9, 0, 0, 0, time.Local) }
+	return a, f, app
+}
+
+func winterRow(a *App) string {
+	for _, it := range a.homeTab().Items {
+		if it.Name == "Winter" {
+			return strings.Join(it.Args, " ")
+		}
+	}
+	return ""
+}
+
+func TestHomeOffersTheSnowmanOnlyInWinterWithKitThere(t *testing.T) {
+	a, f, app := winterMac(t)
+	if got := winterRow(a); got != "config set winter off" { // never touched is on
+		t.Fatalf("got %q", got)
+	}
+	f.Replies["defaults read "+deskBundle+" winter"] = run.Result{Stdout: "0\n"}
+	if got := winterRow(a); got != "config set winter on" {
+		t.Fatalf("switched off, got %q", got)
+	}
+	december := a.E.Now
+	a.E.Now = func() time.Time { return time.Date(2026, 7, 1, 9, 0, 0, 0, time.Local) }
+	if winterRow(a) != "" {
+		t.Error("offered in July")
+	}
+	a.E.Now = december
+	put(t, app+"/Contents/Info.plist", "<plist><dict></dict></plist>")
+	if winterRow(a) != "" {
+		t.Error("offered for a Kit from before the scene, which would open a second Kit")
+	}
+	b, _, app := winterMac(t)
+	b.E.Run.(*run.Fake).Replies["ps -A -o pid=,uid=,comm="] = run.Result{Stdout: "  1 0 /sbin/launchd\n"}
+	if winterRow(b) != "" {
+		t.Error("offered with Kit hidden", app)
+	}
+}
+
+func TestTheWinterSwitch(t *testing.T) {
+	asked := func(f *run.Fake) string {
+		for _, c := range f.Calls {
+			if i := strings.Index(c, "--winter"); i >= 0 {
+				return c[i:]
+			}
+		}
+		return ""
+	}
+	for _, c := range []struct {
+		word string
+		code int
+		exit int
+		says string
+	}{
+		{"on", 0, ExitOK, "on its way"},
+		{"off", 0, ExitOK, "keeps its hat"},
+		{"on", deskStill, ExitOK, "Reduce Motion"},
+		{"on", 1, ExitFailed, "did not take"},
+	} {
+		a, f, app := winterMac(t)
+		out := &bytes.Buffer{}
+		a.U = ui.Plain(out, 200)
+		f.Replies[app+deskExec+" --winter "+c.word] = run.Result{Code: c.code}
+		if got := cmdConfig(a, []string{"set", "winter", c.word}); got != c.exit || asked(f) != "--winter "+c.word || !strings.Contains(out.String(), c.says) {
+			t.Errorf("%+v: exit %d, asked %q, said:\n%s", c, got, asked(f), out)
+		}
+	}
+	a, f, _ := winterMac(t)
+	cmdConfig(a, []string{"set", "winter", "off", "--dry-run"})
+	if asked(f) != "" {
+		t.Error("a dry run changed it")
+	}
+	if cmdConfig(a, []string{"set", "winter", "maybe"}) != ExitUsage {
+		t.Error("maybe is not an answer")
+	}
+	a, f, app := winterMac(t) // a Kit from before the scene is never run with a word it does not know
+	put(t, app+"/Contents/Info.plist", "<plist><dict></dict></plist>")
+	if cmdConfig(a, []string{"set", "winter", "on"}) != ExitOK || asked(f) != "" {
+		t.Error("ran an old Kit")
+	}
+}
+
+// Every verdict fits beside Kit in an 80 column window, the size Terminal opens at: 55 columns, two of them the dot's.
+func TestHomeVerdictsFitAnOrdinaryWindow(t *testing.T) {
+	for _, machine := range []string{"Your Mac", "This computer"} {
+		for _, v := range []string{
+			homeVerdict(machine, 0, 0, 0, false), homeVerdict(machine, 40, 2, 5, true), homeVerdict(machine, 90, 0, 1, true),
+			homeVerdict(machine, 70, 0, 4, true), homeVerdict(machine, 100, 0, 0, true), homeVerdict(machine, 50, 0, 0, true),
+		} {
+			if n := ui.Visible(v) + 2; n > 55 {
+				t.Errorf("%d columns: %q", n, v)
+			}
 		}
 	}
 }

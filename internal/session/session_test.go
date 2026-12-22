@@ -304,3 +304,24 @@ func TestSummaryLinesAreNeverChosen(t *testing.T) {
 		t.Fatal("the cursor moved onto a summary line")
 	}
 }
+
+// A line beside Kit loses whole sentences when the window is narrow, never half a word.
+func TestHeaderLinesDropWholeSentences(t *testing.T) {
+	green, dim, off := "\x1b[32m", "\x1b[2m", "\x1b[0m"
+	two := green + "Moved 12 folders, about 3.7 GB." + off + " " + dim + "Undo brings them back." + off
+	for _, c := range []struct {
+		in    string
+		width int
+		want  string
+	}{
+		{"All well. A few things to look at.", 40, "All well. A few things to look at."},
+		{"All well. A few things to look at.", 33, "All well."},
+		{two, 54, two},
+		{two, 40, green + "Moved 12 folders, about 3.7 GB." + off},
+		{"Catalyst 0.4.1, macOS 15.8.1", 20, "Catalyst 0.4.1, mac…"},
+	} {
+		if got := fitSentences(c.in, c.width); got != c.want {
+			t.Errorf("%q in %d: %q, want %q", c.in, c.width, got, c.want)
+		}
+	}
+}

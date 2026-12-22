@@ -14,6 +14,7 @@ import (
 	"time"
 
 	"github.com/theappfoundryco/catalyst/internal/journal"
+	"github.com/theappfoundryco/catalyst/internal/kit"
 )
 
 // The desktop Kit is a separate Mac app (desk/). Catalyst only finds it, shows it, hides it and removes it.
@@ -21,6 +22,7 @@ const (
 	deskName   = "Catalyst Kit.app"
 	deskExec   = "/Contents/MacOS/Catalyst Kit"
 	deskBundle = "co.theappfoundry.catalyst.kit"
+	deskStill  = 3 // the app's exit code when macOS is set to Reduce Motion
 )
 
 // systemApps is where Macs keep apps for everyone. Tests point it at a temporary folder.
@@ -105,6 +107,62 @@ func (a *App) deskState() string {
 		return "hidden"
 	}
 	return ""
+}
+
+// deskWinter is the installed desktop Kit that can play the winter scene, or "". A copy from before the scene does not
+// know --winter and would open a second Kit, so the app says in its Info.plist that it can.
+func (a *App) deskWinter() string {
+	for _, app := range a.deskApps() {
+		if b, err := os.ReadFile(filepath.Join(app, "Contents", "Info.plist")); err == nil && bytes.Contains(b, []byte("<key>CatalystWinterScene</key><true/>")) {
+			return app
+		}
+	}
+	return ""
+}
+
+// winterOn says whether the desktop Kit plays the winter scene now and then. It is on until it is switched off. The
+// answer lives with the app's own settings, since the app has to know it when Catalyst is not open.
+func (a *App) winterOn() bool {
+	s, ok := a.E.Out("defaults", "read", deskBundle, "winter")
+	return !ok || strings.TrimSpace(s) != "0"
+}
+
+// setWinter switches the winter scene on or off. Switching it on also plays it once, so the person sees what it is.
+func (a *App) setWinter(on bool) int {
+	u := a.U
+	word := map[bool]string{true: "on", false: "off"}[on]
+	app := ""
+	if a.E.Mac() {
+		app = a.deskWinter()
+	}
+	switch {
+	case app == "":
+		u.Say("  " + u.Dim("The winter scene is played by the desktop Kit, a Mac app, and this computer has no copy that can."))
+		u.Blank()
+		return ExitOK
+	case u.DryRun:
+		u.Say("  " + u.Dim("Dry run: the winter scene would be switched "+word+"."))
+		return ExitOK
+	}
+	r := a.E.Run.Run(10*time.Second, app+deskExec, "--winter", word)
+	if !r.OK() && r.Code != deskStill {
+		u.Stop("The desktop Kit did not take the change. Hide it and show it again from Home, then try once more.")
+		return ExitFailed
+	}
+	a.outcome.Changed = true
+	switch {
+	case !on:
+		u.Ok("No more snowman. Kit keeps its hat until the end of February.")
+	case r.Code == deskStill:
+		u.Ok("The winter scene is on, but macOS is set to Reduce Motion, so it stays still until that is off.")
+	case !kit.Winter(a.E.Now()):
+		u.Ok("The winter scene is on. It starts on 15 November.")
+	case len(a.deskRunning()) == 0:
+		u.Ok("The winter scene is on. Show Kit from Home to see it.")
+	default:
+		u.Ok("A snowman is on its way to Kit. After this it visits once or twice an hour.")
+	}
+	return ExitOK
 }
 
 // deskLeftovers are the files the desktop Kit keeps besides itself: the launcher it writes and its saved size and place.

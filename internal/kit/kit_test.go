@@ -101,3 +101,12 @@ func TestTheHatFitsEveryMood(t *testing.T) {
 		}
 	}
 }
+
+// The nearest of the 256 colours keeps Kit's own: navy eyes, not teal, red wool, not pink, and blue fur, not purple.
+func TestTheNearestColours(t *testing.T) {
+	for c, want := range map[byte]int{'E': 234, 'A': 203, 'K': 75, 'D': 26, 'L': 223} {
+		if got := to256(rgb(Palette[c])); got != want {
+			t.Errorf("%q is %d, want %d", c, got, want)
+		}
+	}
+}

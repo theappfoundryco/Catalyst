@@ -43,6 +43,7 @@ Mistakes that already happened in this project or the Mac app before it, so they
 ## Output
 - **Printing a name as it is.** A folder in a cloned repository, a process or a stored name can hold a newline or an escape that retitles the terminal or writes to its clipboard. Every line goes through `ui.Printable`, and paths through `Tilde`.
 - **Counting characters as columns.** 名前 and most emoji take two columns each. Measure with `ui.Visible`.
+- **A sentence that ends in dots.** "A few things could use a lo…" sat at the top of the home screen in an ordinary 80 column window. The lines beside Kit are written to fit 80 columns, and in less they lose whole sentences.
 - **Output wider than the terminal.** A spinner line longer than the window wraps and stacks on every redraw. Fit lines to the width, and never cut text inside brackets.
 - **A background key reader.** It steals the keys meant for a command's own menu. Wait for input with `select`, and read only when a key is ready.
 - **Raw logs on screen.** Long steps show a spinner. Details appear only when something fails.
@@ -57,6 +58,7 @@ Mistakes that already happened in this project or the Mac app before it, so they
 - **A list and a prompt on one screen.** 0.1.0 showed a list you could arrow through with a box to type in, and Enter only obeyed the box. Pick one way to choose. The session is a list.
 - **A switch that hides the best part.** Kit had an off switch in Settings, and the desktop Kit a row there, so the first thing people would meet could be turned off without meaning to, and the desktop Kit was nowhere to be found. Kit is always on the home screen, and the desktop Kit's switch is on Home, where Catalyst opens.
 - **Opening on a menu.** Catalyst opened on Clean up, with counts in red at the top. Home says how the machine is, kindly, and the work waits in the other tabs.
+- **A show that spreads over someone's work.** The first winter scene ran 400 points along the edge of the screen, across whatever was open there. Anything Kit plays on the desktop stays in the spot where Kit sits.
 - **Kit on every screen.** Repeated Kits stacked up the scrollback and meant nothing. Kit is drawn once, on the home screen, and reacts there.
 - **Kit in a pipe.** Kit and colour are for a person at a terminal. Never in `--json`, CI, `NO_COLOR` or narrow windows.
 - **Spreading a menu to the window's edge.** Sizes far from their names are hard to read across. Columns are as wide as their content.

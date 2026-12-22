@@ -28,9 +28,29 @@ func rgb(hex string) (int, int, int) {
 	return int(r), int(g), int(b)
 }
 
+// to256 is the nearest of the 256 colours. The steps of their cube are not even: the first is 95, not 51, so scaling
+// by five turned the navy eyes teal and the red wool pink.
 func to256(r, g, b int) int {
-	step := func(v int) int { return (v*5 + 127) / 255 }
-	return 16 + 36*step(r) + 6*step(g) + step(b)
+	levels := [6]int{0, 95, 135, 175, 215, 255}
+	best, at := 1<<30, 0
+	try := func(code, x, y, z int) {
+		dr, dg, db := r-x, g-y, b-z
+		if d := 3*dr*dr + 6*dg*dg + db*db; d <= best { // roughly how much the eye minds each. Kit's blue is halfway between two, and the later is the bluer
+			best, at = d, code
+		}
+	}
+	for i, x := range levels {
+		for j, y := range levels {
+			for k, z := range levels {
+				try(16+36*i+6*j+k, x, y, z)
+			}
+		}
+	}
+	for i := 0; i < 24; i++ {
+		v := 8 + 10*i
+		try(232+i, v, v, v)
+	}
+	return at
 }
 
 func code(c byte, truecolor, background bool) string {

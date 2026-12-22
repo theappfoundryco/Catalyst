@@ -163,7 +163,7 @@ Exit codes: 0 fine, 1 issues found, 2 usage error, 3 a check could not run. Colo
 
 <img align="right" src=".github/assets/kit.svg" alt="Kit" width="120">
 
-Cat + alyst. Kit lives in one place, the top of the home screen, and never follows you into a command or a script. Its mood is real information about what just happened: a doctor's hat after a checkup, alarmed only for something critical, a party only on a clean 100, and pleased after a sweep. From mid-November to the end of February it wears a woolly hat. `catalyst config set animations off` keeps Kit and the health dot still. On a Mac, Kit can also sit on the edge of your screen: Home, where Catalyst opens, has the switch. Adding a mood is one of the friendliest first pull requests here.
+Cat + alyst. Kit lives in one place, the top of the home screen, and never follows you into a command or a script. Its mood is real information about what just happened: a doctor's hat after a checkup, alarmed only for something critical, a party only on a clean 100, and pleased after a sweep. From mid-November to the end of February it wears a woolly hat. `catalyst config set animations off` keeps Kit and the health dot still. On a Mac, Kit can also sit on the edge of your screen: Home, where Catalyst opens, has the switch. In winter a small snowman visits it there now and then, with a switch of its own. Adding a mood is one of the friendliest first pull requests here.
 
 ## Documentation and community
 

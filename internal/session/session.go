@@ -12,6 +12,7 @@ import (
 	"math"
 	"os"
 	"os/signal"
+	"regexp"
 	"sort"
 	"strings"
 	"syscall"
@@ -174,13 +175,31 @@ const (
 	minForKit  = 60
 )
 
+// sentenceEnd is a full stop with a space after it, looking past the colour codes between them.
+var sentenceEnd = regexp.MustCompile(`\.(\x1b\[[0-9;]*m)*( +)`)
+
+// fitSentences shortens a header line to the given width by leaving out its last sentences whole. What is left out is
+// always said elsewhere too. Only a line whose first sentence is too long is cut.
+func fitSentences(s string, width int) string {
+	if ui.Visible(s) <= width {
+		return s
+	}
+	ends := sentenceEnd.FindAllStringSubmatchIndex(s, -1)
+	for i := len(ends) - 1; i >= 0; i-- {
+		if short := s[:ends[i][4]]; ui.Visible(short) <= width {
+			return short
+		}
+	}
+	return ui.Fit(s, width)
+}
+
 // headerLines puts Kit beside the text, both resting on the same last line. Without room for Kit, only the text is left.
 func headerLines(u *ui.UI, h Header, mood string, withKit bool, cols int) []string {
 	if !withKit {
 		var out []string
 		for _, l := range h.Lines {
 			if l != "" {
-				out = append(out, "  "+ui.Fit(l, cols-3))
+				out = append(out, "  "+fitSentences(l, cols-3))
 			}
 		}
 		return out
@@ -197,7 +216,7 @@ func headerLines(u *ui.UI, h Header, mood string, withKit bool, cols int) []stri
 		if j := i - (kitRows - len(h.Lines)); j >= 0 && j < len(h.Lines) {
 			text = h.Lines[j]
 		}
-		out[i] = strings.TrimRight("  "+left+"  "+ui.Fit(text, cols-kitColumns-5), " ")
+		out[i] = strings.TrimRight("  "+left+"  "+fitSentences(text, cols-kitColumns-5), " ")
 	}
 	return out
 }
