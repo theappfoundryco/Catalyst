@@ -51,7 +51,7 @@ Files on a person's machine: the program in `~/.local/bin`, `~/.local/state/cata
 
 ### Kit in the terminal
 
-`kit.Render` paints with backgrounds and ▄, matches to the nearest of the 256 colours, and gives Kit legs a whole character tall (`standing`), all because of how Terminal.app draws. The sprites themselves are unchanged, since the icon and README art use them.
+`kit.Render` paints with backgrounds and ▄, matches to the nearest of the 256 colours, and puts an empty half row under the paws (`cells`), so the eyes and body fill whole characters, all because of how Terminal.app draws. Kit's shape must not change for this: a version with longer legs was cleaner still and was turned down at once. With the hat on, the header is one line taller.
 
 ### Kit's winter hat
 

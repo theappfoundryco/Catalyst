@@ -65,25 +65,44 @@ func code(c byte, truecolor, background bool) string {
 	return fmt.Sprintf("\033[%d;5;%dm", layer, to256(r, g, b))
 }
 
-// standing gives Kit legs a whole character tall. Half a character of body over nothing left a line under Kit in
-// Terminal, where the lower half block stops just short of the cell's edge.
-func standing(rows []string) []string {
-	n := len(rows)
-	if n < 2 || !strings.HasPrefix(rows[n-1], "..DD.....DD.") || !strings.HasPrefix(rows[n-2], ".KKKKKKKKKKK") {
-		return rows
+// cells fits a mood to the terminal's character cells, two pixels tall, without changing how Kit looks: an empty half row
+// goes under the paws, so that each eye, the ears' corners and the body fill whole cells, which draw without seams. The
+// tail, one pixel thin, is drawn in whole cells and joined to the body.
+func cells(rows []string) []string {
+	g := make([][]byte, len(rows))
+	for i, r := range rows {
+		g[i] = []byte(r)
 	}
-	out := append([]string{}, rows...)
-	out[n-2] = rows[n-1][:12] + rows[n-2][12:]
+	n := len(g) // the last row is the paws, and the one above it the bottom of the body
+	if n > 2 && len(g[n-1]) > 14 && g[n-1][12] == 'D' {
+		g[n-1][12], g[n-1][13] = '.', '.'
+		g[n-2][12], g[n-2][13], g[n-2][14] = 'D', 'D', g[n-3][14]
+		if g[n-3][13] == '.' {
+			g[n-3][13] = 'D'
+		}
+	}
+	empty := []byte(strings.Repeat(".", len(rows[0])))
+	g = append(g, empty)
+	if len(g)%2 == 1 {
+		g = append([][]byte{empty}, g...)
+	}
+	out := make([]string, len(g))
+	for y := 0; y < len(g); y += 2 {
+		a, b := append([]byte{}, g[y]...), append([]byte{}, g[y+1]...)
+		for x := 13; x < len(a) && y < len(g)-2; x++ {
+			if a[x] == 'D' && b[x] == '.' || a[x] == '.' && b[x] == 'D' {
+				a[x], b[x] = 'D', 'D'
+			}
+		}
+		out[y], out[y+1] = string(a), string(b)
+	}
 	return out
 }
 
 // Render returns the mood as terminal lines, with the hat on in winter. An unknown mood draws idle.
 func Render(mood string, truecolor, winter bool) []string {
-	rows := standing(Pixels(mood, winter))
+	rows := cells(Pixels(mood, winter))
 	width := len(rows[0])
-	if len(rows)%2 == 1 { // the empty row goes on top, so feet stay on the baseline of the text beside Kit
-		rows = append([]string{strings.Repeat(".", width)}, rows...)
-	}
 	lines := make([]string, 0, len(rows)/2)
 	for y := 0; y+1 < len(rows); y += 2 {
 		var b strings.Builder
@@ -97,6 +116,8 @@ func Render(mood string, truecolor, winter bool) []string {
 				b.WriteByte(' ')
 			case t == u:
 				b.WriteString(code(t, truecolor, true) + " \033[0m")
+			case u == '.' && strings.IndexByte("WXYZA", t) >= 0: // a small thing on its own: low is better than a line under it
+				b.WriteString(code(t, truecolor, false) + "▀\033[0m")
 			case u == '.': // swapped: the colour is the background, and ▄ is a bite out of it
 				b.WriteString(code(t, truecolor, false) + "\033[7m▄\033[0m")
 			case t == '.':

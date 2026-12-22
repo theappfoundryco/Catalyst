@@ -98,10 +98,9 @@ var Sprites = map[string][]string{
 		"..DD.....DD........",
 	},
 	"sleep": {
-		"..................ZZ",
-		"..............ZZZ..Z",
-		"..K.......K....Z..ZZ",
-		".KRK.....KRK..ZZZ...",
+		"..............ZZZ.ZZ",
+		"..K.......K....Z...Z",
+		".KRK.....KRK..ZZZ.ZZ",
 		".KKKKKKKKKKK........",
 		".KKKKKKKKKKK..D.....",
 		".KEEEKKKEEEK..D.....",

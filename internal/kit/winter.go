@@ -8,8 +8,9 @@ import (
 // hat is Kit's winter hat: red ribbed wool, a cream fold and a bobble that flops to one side, with both ears left out.
 // It is written once and worn over every mood. The third row lines up with the tips of the ears.
 var hat = []string{
-	".....HAHLL.....",
-	"....AHAHALT....",
+	"........LL.....",
+	".....AHALT.....",
+	"....AHAHA......",
 	"....AHAHA......",
 	"...LTLTLTL.....",
 }
@@ -44,16 +45,6 @@ func Pixels(mood string, winter bool) []string {
 	}
 	top := ears + len(out) - hatAboveEars
 	out = append(out, rows...)
-	// The hat sits where the forehead was, so the eyes move up under it. That also puts each eye in one character cell,
-	// which draws it whole.
-	if brow := top + hatAboveEars + 2; brow+2 < len(out) {
-		moved := []string{out[brow+1], out[brow+2], out[brow]}
-		for i, from := range moved {
-			row := []byte(out[brow+i])
-			copy(row[1:12], from[1:12]) // the head alone: the tail and what Kit holds stay
-			out[brow+i] = string(row)
-		}
-	}
 	for y, line := range hat {
 		row := []byte(out[top+y])
 		for x := range line {

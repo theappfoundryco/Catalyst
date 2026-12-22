@@ -206,14 +206,18 @@ func headerLines(u *ui.UI, h Header, mood string, withKit bool, cols int) []stri
 	}
 	art := kit.Render(mood, u.Truecolor, h.Winter)
 	pad := strings.Repeat(" ", kitColumns-kit.Width(mood))
-	out := make([]string, kitRows)
+	rows := kitRows
+	if h.Winter {
+		rows++ // for the hat
+	}
+	out := make([]string, rows)
 	for i := range out {
 		left := strings.Repeat(" ", kitColumns)
-		if j := i - (kitRows - len(art)); j >= 0 {
+		if j := i - (rows - len(art)); j >= 0 {
 			left = art[j] + pad
 		}
 		text := ""
-		if j := i - (kitRows - len(h.Lines)); j >= 0 && j < len(h.Lines) {
+		if j := i - (rows - len(h.Lines)); j >= 0 && j < len(h.Lines) {
 			text = h.Lines[j]
 		}
 		out[i] = strings.TrimRight("  "+left+"  "+fitSentences(text, cols-kitColumns-5), " ")
