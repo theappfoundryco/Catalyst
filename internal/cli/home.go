@@ -5,13 +5,15 @@ import (
 	"strings"
 	"time"
 
+	"github.com/theappfoundryco/catalyst/internal/kit"
 	"github.com/theappfoundryco/catalyst/internal/session"
 	"github.com/theappfoundryco/catalyst/internal/ui"
 )
 
 // homeTab is where Catalyst opens: a calm look at the machine, not a menu. It names what is true in plain words and
 // leaves the work to the other tabs. Nothing here is red or asks anything; one line points to Health when it matters.
-// On a Mac with the desktop Kit installed, its one row shows or hides Kit on the edge of the screen.
+// On a Mac with the desktop Kit installed, its row shows or hides Kit on the edge of the screen,
+// and in winter a second one switches the snowman.
 func (a *App) homeTab() session.Tab {
 	info := func(name, value string) session.Item {
 		return session.Item{Name: name, Help: value, Info: true, Disabled: true}
@@ -47,6 +49,13 @@ func (a *App) homeTab() session.Tab {
 	switch a.deskState() {
 	case "shown":
 		items = append(items, session.Item{Name: "Kit", Help: "on the edge of your screen. ⏎ hides it", Args: []string{"config", "set", "desktop", "off"}, Gap: true})
+		if kit.Winter(a.E.Now()) && a.deskWinter() != "" { // only in its season, and only with Kit there to play it
+			if a.winterOn() {
+				items = append(items, session.Item{Name: "Winter", Help: "a snowman visits now and then. ⏎ turns it off", Args: []string{"config", "set", "winter", "off"}})
+			} else {
+				items = append(items, session.Item{Name: "Winter", Help: "just the hat, no snowman. ⏎ turns it on", Args: []string{"config", "set", "winter", "on"}})
+			}
+		}
 	case "hidden":
 		items = append(items, session.Item{Name: "Kit", Help: "can sit on the edge of your screen. ⏎ shows it", Args: []string{"config", "set", "desktop", "on"}, Gap: true})
 	}
