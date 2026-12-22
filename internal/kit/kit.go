@@ -45,12 +45,9 @@ func code(c byte, truecolor, background bool) string {
 	return fmt.Sprintf("\033[%d;5;%dm", layer, to256(r, g, b))
 }
 
-// Render returns the mood as terminal lines. An unknown mood draws idle.
-func Render(mood string, truecolor bool) []string {
-	rows, ok := Sprites[mood]
-	if !ok {
-		rows = Sprites[Idle]
-	}
+// Render returns the mood as terminal lines, with the hat on in winter. An unknown mood draws idle.
+func Render(mood string, truecolor, winter bool) []string {
+	rows := Pixels(mood, winter)
 	width := len(rows[0])
 	if len(rows)%2 == 1 { // the empty row goes on top, so feet stay on the baseline of the text beside Kit
 		rows = append([]string{strings.Repeat(".", width)}, rows...)

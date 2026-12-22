@@ -49,6 +49,7 @@ type Header struct {
 	// while the score is Fresh, faster the worse it is. An old score keeps its colour and stays still.
 	Health int
 	Fresh  bool
+	Winter bool // Kit wears the woolly hat
 }
 
 // Dot marks where the health dot goes in a header line.
@@ -184,7 +185,7 @@ func headerLines(u *ui.UI, h Header, mood string, withKit bool, cols int) []stri
 		}
 		return out
 	}
-	art := kit.Render(mood, u.Truecolor)
+	art := kit.Render(mood, u.Truecolor, h.Winter)
 	pad := strings.Repeat(" ", kitColumns-kit.Width(mood))
 	out := make([]string, kitRows)
 	for i := range out {

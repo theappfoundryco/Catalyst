@@ -7,11 +7,14 @@ let palette: [UInt8: (Double, Double, Double)] = [
     68: (0.1216, 0.4353, 0.8784), // D
     69: (0.0431, 0.1059, 0.2000), // E
     71: (0.5608, 0.8275, 1.0000), // G
+    72: (0.8510, 0.2471, 0.2980), // H
     75: (0.2392, 0.6078, 1.0000), // K
+    76: (1.0000, 0.8667, 0.7490), // L
     77: (0.8431, 0.8902, 0.9608), // M
     78: (1.0000, 0.5608, 0.6392), // N
     82: (1.0000, 0.7176, 0.6588), // R
     83: (0.9412, 0.8118, 0.5412), // S
+    84: (0.9294, 0.7255, 0.5765), // T
     87: (0.7333, 0.8510, 1.0000), // W
     88: (1.0000, 0.3529, 0.3725), // X
     89: (1.0000, 0.8392, 0.4196), // Y
@@ -65,6 +68,69 @@ let sprites: [String: [String]] = [
         "..K.......K....Z..ZZ",
         ".KRK.....KRK..ZZZ...",
         ".KKKKKKKKKKK........",
+        ".KKKKKKKKKKK..D.....",
+        ".KEEEKKKEEEK..D.....",
+        "WKKKKKNKKKKKW.D.....",
+        ".KKKKKKKKKKK.DD.....",
+        "..DD.....DD.DD......",
+    ],
+]
+
+let winterSprites: [String: [String]] = [
+    "idle": [
+        "........LL.....",
+        ".....AHALT.....",
+        "..K.AHAHA.K....",
+        ".KRKAHAHAKRK...",
+        ".KKLTLTLTLKK...",
+        ".KKEKKKKKEKK..D",
+        ".KKEKKKKKEKK..D",
+        "WKKKKKNKKKKKW.D",
+        ".KKKKKKKKKKK.DD",
+        "..DD.....DD.DD.",
+    ],
+    "blink": [
+        "........LL.....",
+        ".....AHALT.....",
+        "..K.AHAHA.K....",
+        ".KRKAHAHAKRK...",
+        ".KKLTLTLTLKK...",
+        ".KKKKKKKKKKK..D",
+        ".KEEEKKKEEEK..D",
+        "WKKKKKNKKKKKW.D",
+        ".KKKKKKKKKKK.DD",
+        "..DD.....DD.DD.",
+    ],
+    "wag": [
+        "........LL......",
+        ".....AHALT......",
+        "..K.AHAHA.K.....",
+        ".KRKAHAHAKRK....",
+        ".KKLTLTLTLKK...D",
+        ".KKEKKKKKEKK...D",
+        ".KKEKKKKKEKK..D.",
+        "WKKKKKNKKKKKW.D.",
+        ".KKKKKKKKKKK.DD.",
+        "..DD.....DD.DD..",
+    ],
+    "happy": [
+        "........LL.....",
+        ".....AHALT.....",
+        "..K.AHAHA.K....",
+        ".KRKAHAHAKRK...",
+        ".KKLTLTLTLKK...",
+        ".KKEKKKKKEKK..D",
+        ".KEKEKKKEKEK..D",
+        "WKKKKKNKKKKKW.D",
+        ".KKKKKKKKKKK.DD",
+        "..DD.....DD.DD.",
+    ],
+    "sleep": [
+        "........LL........ZZ",
+        ".....AHALT....ZZZ..Z",
+        "..K.AHAHA.K....Z..ZZ",
+        ".KRKAHAHAKRK..ZZZ...",
+        ".KKLTLTLTLKK........",
         ".KKKKKKKKKKK..D.....",
         ".KEEEKKKEEEK..D.....",
         "WKKKKKNKKKKKW.D.....",

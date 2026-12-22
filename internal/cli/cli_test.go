@@ -617,6 +617,20 @@ func TestHeaderFollowsWhatJustHappened(t *testing.T) {
 	}
 }
 
+// The hat goes on and off by the date alone, with and without a checkup on record.
+func TestKitDressesForWinter(t *testing.T) {
+	a, _ := testApp(t, "darwin")
+	for i := 0; i < 2; i++ {
+		for month, want := range map[time.Month]bool{time.November: false, time.December: true, time.February: true, time.March: false} {
+			a.E.Now = func() time.Time { return time.Date(2026, month, 10, 9, 0, 0, 0, time.Local) }
+			if got := a.header().Winter; got != want {
+				t.Errorf("%s: hat is %v", month, got)
+			}
+		}
+		a.Store.Record(state.Health{Date: time.Now(), Score: 100})
+	}
+}
+
 func TestNoCommandDrawsKit(t *testing.T) {
 	a, out := testApp(t, "linux")
 	a.U.Mascot = true
