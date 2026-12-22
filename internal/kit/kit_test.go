@@ -57,9 +57,16 @@ func TestTheHatIsForWinter(t *testing.T) {
 	}
 }
 
-// Every mood wears the same hat in the same place, keeps its ears, face and props, and leaves the plain sprite alone.
+// Every mood wears the same hat in the same place, with its eyes whole under it, and keeps its ears, nose, feet and props.
 func TestTheHatFitsEveryMood(t *testing.T) {
-	covered := map[string]bool{} // what the hat may replace: empty space, and Kit's own blue between the ears
+	count := func(rows []string, want string) (n int) {
+		for _, c := range strings.Join(rows, "") {
+			if strings.ContainsRune(want, c) {
+				n++
+			}
+		}
+		return n
+	}
 	for mood, plain := range Sprites {
 		before := strings.Join(plain, "\n")
 		got := Pixels(mood, true)
@@ -78,26 +85,56 @@ func TestTheHatFitsEveryMood(t *testing.T) {
 		if len(got) != 10 {
 			t.Errorf("%s: %d rows, and the hat makes every mood 10", mood, len(got))
 		}
-		wool := 0
-		for y, row := range got {
-			for x := range row {
-				old := byte('.')
-				if i := y - (len(got) - len(plain)); i >= 0 {
-					old = plain[i][x]
-				}
-				if row[x] != old {
-					wool++
-					covered[string(old)] = true
+		for y, line := range hat {
+			for x := range line {
+				if line[x] != '.' && got[y][x] != line[x] {
+					t.Errorf("%s: the hat is missing a stitch at %d, %d", mood, x, y)
 				}
 			}
 		}
-		if want := len(strings.ReplaceAll(strings.Join(hat, ""), ".", "")); wool != want {
-			t.Errorf("%s: %d pixels of hat, want %d", mood, wool, want)
+		for _, part := range []string{"E", "N", "R", "W", "D", "Y", "Z", "B", "S", "G", "M"} {
+			if a, b := count(plain, part), count(got, part); a != b {
+				t.Errorf("%s: %d pixels of %q became %d", mood, a, part, b)
+			}
+		}
+		for y, row := range got {
+			if strings.Contains(row, "E") && y != 4 && y != 5 {
+				t.Errorf("%s: an eye in row %d, outside its character cell", mood, y)
+			}
 		}
 	}
-	for c := range covered {
-		if c != "." && c != "K" {
-			t.Errorf("the hat covers %q", c)
+}
+
+// The nearest of the 256 colours keeps Kit's own: navy eyes, not teal, red wool, not pink, and blue fur, not purple.
+func TestTheNearestColours(t *testing.T) {
+	for c, want := range map[byte]int{'E': 234, 'A': 203, 'K': 75, 'D': 26, 'L': 223} {
+		if got := to256(rgb(Palette[c])); got != want {
+			t.Errorf("%q is %d, want %d", c, got, want)
+		}
+	}
+}
+
+// In the terminal every mood stands on legs a character tall, and the sprites the icon is drawn from keep their own.
+func TestKitStands(t *testing.T) {
+	for mood, plain := range Sprites {
+		before := strings.Join(plain, "\n")
+		got := standing(plain)
+		if n := len(got); got[n-2][:12] != "..DD.....DD." || got[n-2][12:] != plain[n-2][12:] {
+			t.Errorf("%s: %q", mood, got[n-2])
+		}
+		if strings.Join(Sprites[mood], "\n") != before {
+			t.Fatalf("%s: the sprite changed", mood)
+		}
+	}
+}
+
+// ▀ is drawn low in Terminal and leaves lines through Kit, so nothing uses it.
+func TestNoUpperHalfBlocks(t *testing.T) {
+	for mood := range Sprites {
+		for _, winter := range []bool{false, true} {
+			if strings.Contains(strings.Join(Render(mood, false, winter), ""), "▀") {
+				t.Errorf("%s draws an upper half block", mood)
+			}
 		}
 	}
 }

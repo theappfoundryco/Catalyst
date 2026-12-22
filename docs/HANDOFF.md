@@ -49,6 +49,10 @@ Ideas that hold it together:
 
 Files on a person's machine: the program in `~/.local/bin`, `~/.local/state/catalyst` (health history, journal, last sweep), `~/.config/catalyst/config.json`, and at most one marked line in a shell startup file.
 
+### Kit in the terminal
+
+`kit.Render` paints with backgrounds and ▄, matches to the nearest of the 256 colours, and gives Kit legs a whole character tall (`standing`), all because of how Terminal.app draws. The sprites themselves are unchanged, since the icon and README art use them.
+
 ### Kit's winter hat
 
 `internal/kit/winter.go` draws one hat over every mood from 15 November to the end of February (`kit.Winter`), so a new mood gets it for free. The doctor keeps the nurse's cap. `kit.Sprites` stays hatless, and the app icon and README art are drawn from it, so they do not change with the season. The terminal reads the date from `host.Env.Now`, which the demo pins to March. The desktop Kit draws its own finer hat and reads the date at every draw, so `isWinter` in `desk/Scene.swift` must match `kit.Winter`. It is winter by the calendar of the northern half of the world, with no setting.
