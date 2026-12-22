@@ -43,7 +43,6 @@ Mistakes that already happened in this project or the Mac app before it, so they
 ## Output
 - **Printing a name as it is.** A folder in a cloned repository, a process or a stored name can hold a newline or an escape that retitles the terminal or writes to its clipboard. Every line goes through `ui.Printable`, and paths through `Tilde`.
 - **Counting characters as columns.** 名前 and most emoji take two columns each. Measure with `ui.Visible`.
-- **Trusting half blocks and even colour steps.** Terminal draws ▀ a few pixels low and lightens characters on the bare background, and the 256 colours are not evenly spaced. Kit had stripes, split eyes, and teal where it should be navy. Paint with backgrounds first, use ▄ and never ▀, and pick the nearest colour by measuring.
 - **A sentence that ends in dots.** "A few things could use a lo…" sat at the top of the home screen in an ordinary 80 column window. The lines beside Kit are written to fit 80 columns, and in less they lose whole sentences.
 - **Output wider than the terminal.** A spinner line longer than the window wraps and stacks on every redraw. Fit lines to the width, and never cut text inside brackets.
 - **A background key reader.** It steals the keys meant for a command's own menu. Wait for input with `select`, and read only when a key is ready.

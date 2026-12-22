@@ -5,20 +5,17 @@ import (
 	"time"
 )
 
-// hat is Kit's winter hat, as on the desktop: red ribbed wool, a cream fold and a round bobble that flops to one side,
-// with both ears left out. It is written once and worn over every mood but the doctor's.
+// hat is Kit's winter hat: red ribbed wool, a cream fold and a bobble that flops to one side, with both ears left out.
+// It is written once and worn over every mood. The third row lines up with the tips of the ears.
 var hat = []string{
-	"..........LLL.....",
-	"..........LLL.....",
-	"......HAHLLLLL....",
-	"......HAHLLLTT....",
-	"....HAHAHAH.......",
-	"....HAHAHAH.......",
-	"....LTLTLTL.......",
-	"....LTLTLTL.......",
+	"........LL.....",
+	".....AHALT.....",
+	"....AHAHA......",
+	"....AHAHA......",
+	"...LTLTLTL.....",
 }
 
-const hatAboveEars = 4
+const hatAboveEars = 2
 
 // Winter says whether Kit wears the hat on this day: from 15 November to the end of February.
 func Winter(t time.Time) bool {
@@ -35,19 +32,27 @@ func Pixels(mood string, winter bool) []string {
 	if !winter || mood == Doctor {
 		return rows
 	}
+	ears := 0
+	for ears < len(rows) && !strings.HasPrefix(rows[ears], "..K.......K") {
+		ears++
+	}
+	if ears == len(rows) { // a new mood that holds its head another way goes without
+		return rows
+	}
 	out := make([]string, 0, len(rows)+hatAboveEars)
-	for i := 0; i < hatAboveEars; i++ {
+	for i := ears; i < hatAboveEars; i++ {
 		out = append(out, strings.Repeat(".", len(rows[0])))
 	}
+	top := ears + len(out) - hatAboveEars
 	out = append(out, rows...)
 	for y, line := range hat {
-		row := []byte(out[y])
+		row := []byte(out[top+y])
 		for x := range line {
 			if line[x] != '.' {
 				row[x] = line[x]
 			}
 		}
-		out[y] = string(row)
+		out[top+y] = string(row)
 	}
 	return out
 }

@@ -171,7 +171,7 @@ func (p *Picker) Key(k string) int {
 
 const (
 	kitColumns = 20 // the widest mood, so the text beside Kit never moves when the mood changes
-	kitRows    = 6
+	kitRows    = 5
 	minForKit  = 60
 )
 
@@ -206,18 +206,14 @@ func headerLines(u *ui.UI, h Header, mood string, withKit bool, cols int) []stri
 	}
 	art := kit.Render(mood, u.Truecolor, h.Winter)
 	pad := strings.Repeat(" ", kitColumns-kit.Width(mood))
-	rows := kitRows
-	if h.Winter {
-		rows += 2 // for the hat
-	}
-	out := make([]string, rows)
+	out := make([]string, kitRows)
 	for i := range out {
 		left := strings.Repeat(" ", kitColumns)
-		if j := i - (rows - len(art)); j >= 0 {
+		if j := i - (kitRows - len(art)); j >= 0 {
 			left = art[j] + pad
 		}
 		text := ""
-		if j := i - (rows - len(h.Lines)); j >= 0 && j < len(h.Lines) {
+		if j := i - (kitRows - len(h.Lines)); j >= 0 && j < len(h.Lines) {
 			text = h.Lines[j]
 		}
 		out[i] = strings.TrimRight("  "+left+"  "+fitSentences(text, cols-kitColumns-5), " ")
