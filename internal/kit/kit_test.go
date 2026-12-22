@@ -57,9 +57,9 @@ func TestTheHatIsForWinter(t *testing.T) {
 	}
 }
 
-// Every mood wears the same hat in the same place, keeps its ears, face and props, and leaves the plain sprite alone.
+// Every mood wears the same hat in the same place, keeps its eyes, nose, cheeks, paws and props, and leaves the plain
+// sprite alone.
 func TestTheHatFitsEveryMood(t *testing.T) {
-	covered := map[string]bool{} // what the hat may replace: empty space, and Kit's own blue between the ears
 	for mood, plain := range Sprites {
 		before := strings.Join(plain, "\n")
 		got := Pixels(mood, true)
@@ -75,29 +75,27 @@ func TestTheHatFitsEveryMood(t *testing.T) {
 			}
 			continue
 		}
-		if len(got) != 10 {
-			t.Errorf("%s: %d rows, and the hat makes every mood 10", mood, len(got))
+		if len(got) != len(plain)+hatAboveEars {
+			t.Fatalf("%s: %d rows", mood, len(got))
 		}
-		wool := 0
 		for y, row := range got {
 			for x := range row {
-				old := byte('.')
-				if i := y - (len(got) - len(plain)); i >= 0 {
-					old = plain[i][x]
+				old, want := byte('.'), byte('.')
+				if y >= hatAboveEars {
+					old = plain[y-hatAboveEars][x]
 				}
-				if row[x] != old {
-					wool++
-					covered[string(old)] = true
+				if y < len(hat) && x < len(hat[y]) {
+					want = hat[y][x]
+				}
+				if want == '.' {
+					want = old
+				} else if old != '.' && old != 'K' {
+					t.Errorf("%s: the hat covers %q", mood, old)
+				}
+				if row[x] != want {
+					t.Errorf("%s: %q at %d, %d, want %q", mood, row[x], x, y, want)
 				}
 			}
-		}
-		if want := len(strings.ReplaceAll(strings.Join(hat, ""), ".", "")); wool != want {
-			t.Errorf("%s: %d pixels of hat, want %d", mood, wool, want)
-		}
-	}
-	for c := range covered {
-		if c != "." && c != "K" {
-			t.Errorf("the hat covers %q", c)
 		}
 	}
 }
@@ -111,36 +109,26 @@ func TestTheNearestColours(t *testing.T) {
 	}
 }
 
-// What the cells must keep: every pixel of the approved Kit in its place, whole eyes, and a tail that touches the body.
+// In the terminal an eye fills whole cells, the tail touches the body, and every mood is as tall as the others.
 func TestCellsKeepKitWhole(t *testing.T) {
 	for mood := range Sprites {
 		for _, winter := range []bool{false, true} {
-			plain := Pixels(mood, winter)
-			before := strings.Join(plain, "\n")
-			got := cells(plain)
-			if strings.Join(plain, "\n") != before {
-				t.Fatalf("%s: the sprite itself changed", mood)
+			got, want := cells(Pixels(mood, winter)), 10
+			if winter && mood != Doctor {
+				want = 12
 			}
-			if len(got)%2 != 0 || len(got) > 12 || !winter && len(got) > 10 {
-				t.Errorf("%s: %d rows", mood, len(got))
+			if len(got) != want {
+				t.Errorf("%s: %d rows, want %d", mood, len(got), want)
 			}
-			up := len(got) - 1 - len(plain)
-			for y, row := range plain {
-				if got[y+up][:12] != row[:12] {
-					t.Errorf("%s: Kit changed in row %d: %q, was %q", mood, y, got[y+up][:12], row[:12])
-				}
-			}
-			for y := 0; y < len(got); y += 2 {
-				for x := 0; x < 12; x++ {
-					if (mood == Idle || mood == Wag || mood == Doctor) && (got[y][x] == 'E') != (got[y+1][x] == 'E') {
+			for y := 0; y < len(got) && (mood == Idle || mood == Wag || mood == Doctor || mood == Alarm); y += 2 {
+				for x := range got[y] {
+					if (got[y][x] == 'E') != (got[y+1][x] == 'E') {
 						t.Errorf("%s: an eye is split across cells", mood)
 					}
 				}
 			}
-			if strings.Contains(strings.Join(plain, ""), "D.D") || strings.HasPrefix(plain[len(plain)-1][11:], ".DD") {
-				if body := got[len(got)-3]; body[11:13] != "KD" {
-					t.Errorf("%s: the tail does not touch the body: %q", mood, body)
-				}
+			if body := got[len(got)-3]; mood != Scan && mood != Sweep && body[11:13] != "KD" {
+				t.Errorf("%s: the tail does not touch the body: %q", mood, body)
 			}
 		}
 	}

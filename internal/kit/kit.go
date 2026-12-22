@@ -65,36 +65,13 @@ func code(c byte, truecolor, background bool) string {
 	return fmt.Sprintf("\033[%d;5;%dm", layer, to256(r, g, b))
 }
 
-// cells fits a mood to the terminal's character cells, two pixels tall, without changing how Kit looks: an empty half row
-// goes under the paws, so that each eye, the ears' corners and the body fill whole cells, which draw without seams. The
-// tail, one pixel thin, is drawn in whole cells and joined to the body.
+// cells fits a mood to the terminal's character cells, two pixels tall: an empty half row goes under the paws, so that
+// the eyes, the hat and the body fill whole cells, which draw without seams.
 func cells(rows []string) []string {
-	g := make([][]byte, len(rows))
-	for i, r := range rows {
-		g[i] = []byte(r)
-	}
-	n := len(g) // the last row is the paws, and the one above it the bottom of the body
-	if n > 2 && len(g[n-1]) > 14 && g[n-1][12] == 'D' {
-		g[n-1][12], g[n-1][13] = '.', '.'
-		g[n-2][12], g[n-2][13], g[n-2][14] = 'D', 'D', g[n-3][14]
-		if g[n-3][13] == '.' {
-			g[n-3][13] = 'D'
-		}
-	}
-	empty := []byte(strings.Repeat(".", len(rows[0])))
-	g = append(g, empty)
-	if len(g)%2 == 1 {
-		g = append([][]byte{empty}, g...)
-	}
-	out := make([]string, len(g))
-	for y := 0; y < len(g); y += 2 {
-		a, b := append([]byte{}, g[y]...), append([]byte{}, g[y+1]...)
-		for x := 13; x < len(a) && y < len(g)-2; x++ {
-			if a[x] == 'D' && b[x] == '.' || a[x] == '.' && b[x] == 'D' {
-				a[x], b[x] = 'D', 'D'
-			}
-		}
-		out[y], out[y+1] = string(a), string(b)
+	empty := strings.Repeat(".", len(rows[0]))
+	out := append(append([]string{}, rows...), empty)
+	if len(out)%2 == 1 {
+		out = append([]string{empty}, out...)
 	}
 	return out
 }

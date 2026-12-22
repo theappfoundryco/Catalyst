@@ -5,13 +5,14 @@ import (
 	"time"
 )
 
-// hat is Kit's winter hat: red ribbed wool, a cream fold and a bobble that flops to one side, with both ears left out.
-// It is written once and worn over every mood. The third row lines up with the tips of the ears.
+// hat is Kit's winter hat, as on the desktop: red ribbed wool, a cream fold and a big bobble that flops to one side,
+// with both ears left out. It is written once and worn over every mood. The third row lines up with the tips of the ears.
 var hat = []string{
-	"........LL.....",
-	".....AHALT.....",
+	".....HAHLLL....",
+	".....HAHLLL....",
 	"....AHAHA......",
 	"....AHAHA......",
+	"...LTLTLTL.....",
 	"...LTLTLTL.....",
 }
 
@@ -33,7 +34,7 @@ func Pixels(mood string, winter bool) []string {
 		return rows
 	}
 	ears := 0
-	for ears < len(rows) && !strings.HasPrefix(rows[ears], "..K.......K") {
+	for ears < len(rows) && (len(rows[ears]) < 12 || rows[ears][1:3] != "KK" || rows[ears][10:12] != "KK") {
 		ears++
 	}
 	if ears == len(rows) { // a new mood that holds its head another way goes without

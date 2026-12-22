@@ -51,11 +51,11 @@ Files on a person's machine: the program in `~/.local/bin`, `~/.local/state/cata
 
 ### Kit in the terminal
 
-`kit.Render` paints with backgrounds and ▄, matches to the nearest of the 256 colours, and puts an empty half row under the paws (`cells`), so the eyes and body fill whole characters, all because of how Terminal.app draws. Kit's shape must not change for this: a version with longer legs was cleaner still and was turned down at once. With the hat on, the header is one line taller.
+The terminal's Kit (`internal/kit/sprites.go`) is the desktop's (`desk/Art.swift`) at half its detail: the same ears, cheeks, low body, small paws, tail and hat. Change one and change the other, since people see them side by side. `kit.Render` paints with backgrounds and ▄, matches to the nearest of the 256 colours, and puts an empty half row under the paws (`cells`), so the eyes, hat and body fill whole characters, all because of how Terminal.app draws. With the hat on, the header is one line taller. The app icon keeps its own plainer Kit in `desk/gen/icon.go`.
 
 ### Kit's winter hat
 
-`internal/kit/winter.go` draws one hat over every mood from 15 November to the end of February (`kit.Winter`), so a new mood gets it for free. The doctor keeps the nurse's cap. `kit.Sprites` stays hatless, and the app icon and README art are drawn from it, so they do not change with the season. The terminal reads the date from `host.Env.Now`, which the demo pins to March. The desktop Kit draws its own finer hat and reads the date at every draw, so `isWinter` in `desk/Scene.swift` must match `kit.Winter`. It is winter by the calendar of the northern half of the world, with no setting.
+`internal/kit/winter.go` draws one hat over every mood from 15 November to the end of February (`kit.Winter`), so a new mood gets it for free. The doctor keeps the nurse's cap. `kit.Sprites` stays hatless, so README art drawn from it does not change with the season, and the app icon has a Kit of its own. The terminal reads the date from `host.Env.Now`, which the demo pins to March. The desktop Kit draws its own finer hat and reads the date at every draw, so `isWinter` in `desk/Scene.swift` must match `kit.Winter`. It is winter by the calendar of the northern half of the world, with no setting.
 
 ### The desktop Kit (`desk/`)
 

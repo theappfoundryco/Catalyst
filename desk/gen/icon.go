@@ -13,12 +13,24 @@ import (
 	"github.com/theappfoundryco/catalyst/internal/kit"
 )
 
-// The app icon is Kit's idle pose on a night-navy tile, drawn from internal/kit so it is always the same Kit.
+// The app icon is a simple Kit on a night-navy tile, in the colours of internal/kit.
 // The tile follows Apple's grid (824 of 1024, corner 185), and Kit fills the tile's 10% safe area by its longer side.
 var (
 	iconTop    = [3]float64{0x16, 0x30, 0x5A}
 	iconBottom = [3]float64{0x0B, 0x1B, 0x33}
 )
+
+// iconKit is the Kit on the icon. It is kept here, plainer than the others, so that it still reads at 16 pixels.
+var iconKit = []string{
+	"..K.......K....",
+	".KRK.....KRK...",
+	".KKKKKKKKKKK...",
+	".KKEKKKKKEKK..D",
+	".KKEKKKKKEKK..D",
+	"WKKKKKNKKKKKW.D",
+	".KKKKKKKKKKK.DD",
+	"..DD.....DD.DD.",
+}
 
 // iconSizes are the files an .iconset holds, by name and pixel size.
 var iconSizes = []struct {
@@ -54,7 +66,7 @@ func writeIconset(dir string) error {
 // Icon draws the icon at n by n pixels. Each pixel is sampled 4 by 4 times, so the tile's corners and Kit's edges stay
 // smooth at 16 pixels as well as 1024.
 func Icon(n int) *image.NRGBA {
-	rows := kit.Sprites[kit.Idle]
+	rows := iconKit
 	minX, minY, maxX, maxY := 1<<30, 1<<30, -1, -1
 	for y, r := range rows {
 		for x := 0; x < len(r); x++ {
