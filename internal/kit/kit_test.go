@@ -102,7 +102,7 @@ func TestTheHatFitsEveryMood(t *testing.T) {
 
 // The nearest of the 256 colours keeps Kit's own: navy eyes, not teal, red wool, not pink, and blue fur, not purple.
 func TestTheNearestColours(t *testing.T) {
-	for c, want := range map[byte]int{'E': 234, 'A': 203, 'K': 75, 'D': 26, 'L': 223} {
+	for c, want := range map[byte]int{'E': 234, 'A': 203, 'K': 75, 'J': 33, 'D': 26, 'L': 223} {
 		if got := to256(rgb(Palette[c])); got != want {
 			t.Errorf("%q is %d, want %d", c, got, want)
 		}
@@ -114,15 +114,15 @@ func TestTheNearestColours(t *testing.T) {
 func TestKitLeavesNoLooseLines(t *testing.T) {
 	for mood := range Sprites {
 		for _, winter := range []bool{false, true} {
-			got, want := Pixels(mood, winter), 10
+			got, want := Pixels(mood, winter), 12
 			if winter && mood != Doctor {
-				want = 12
+				want = 16
 			}
 			if len(got) != want {
 				t.Fatalf("%s: %d rows, want %d", mood, len(got), want)
 			}
 			for y := 0; y < len(got); y += 2 {
-				for x := 1; x < 12; x++ {
+				for x := 1; x < 14; x++ {
 					if got[y][x] != '.' && got[y+1][x] == '.' {
 						t.Errorf("%s: %q over nothing at %d, %d", mood, got[y][x], x, y)
 					}
@@ -131,7 +131,12 @@ func TestKitLeavesNoLooseLines(t *testing.T) {
 					}
 				}
 			}
-			if foot := got[len(got)-1]; mood != Scan && mood != Sweep && foot[11:13] != "KD" {
+			for x, c := range []byte(got[len(got)-1]) { // paws are whole cells of one colour, so nothing shows under them
+				if (c == 'J') != (got[len(got)-2][x] == 'J') {
+					t.Errorf("%s: a paw is half a cell", mood)
+				}
+			}
+			if foot := got[len(got)-3]; mood != Scan && mood != Sweep && foot[12:14] != "KD" {
 				t.Errorf("%s: the tail does not touch the body: %q", mood, foot)
 			}
 		}

@@ -171,7 +171,7 @@ func (p *Picker) Key(k string) int {
 
 const (
 	kitColumns = 20 // the widest mood, so the text beside Kit never moves when the mood changes
-	kitRows    = 5
+	kitRows    = 6
 	minForKit  = 60
 )
 
@@ -208,7 +208,7 @@ func headerLines(u *ui.UI, h Header, mood string, withKit bool, cols int) []stri
 	pad := strings.Repeat(" ", kitColumns-kit.Width(mood))
 	rows := kitRows
 	if h.Winter {
-		rows++ // for the hat
+		rows += 2 // for the hat
 	}
 	out := make([]string, rows)
 	for i := range out {

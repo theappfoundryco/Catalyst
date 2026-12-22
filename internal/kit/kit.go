@@ -82,7 +82,7 @@ func Render(mood string, truecolor, winter bool) []string {
 				b.WriteByte(' ')
 			case t == u:
 				b.WriteString(code(t, truecolor, true) + " \033[0m")
-			case u == '.' && strings.IndexByte("WXYZA", t) >= 0: // a small thing on its own: low is better than a line under it
+			case u == '.' && strings.IndexByte("WXYZAM", t) >= 0: // a small thing on its own: low is better than a line under it
 				b.WriteString(code(t, truecolor, false) + "▀\033[0m")
 			case u == '.': // swapped: the colour is the background, and ▄ is a bite out of it
 				b.WriteString(code(t, truecolor, false) + "\033[7m▄\033[0m")
