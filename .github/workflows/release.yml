@@ -41,7 +41,7 @@ jobs:
         with:
           go-version-file: go.mod
       - run: go test ./...
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         with:
           name: desk
       - run: mkdir -p .cache/desk && tar -C .cache/desk -xzf desk.tar.gz
