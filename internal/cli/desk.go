@@ -152,7 +152,7 @@ func (a *App) setWinter(on bool) int {
 	a.outcome.Changed = true
 	switch {
 	case !on:
-		u.Ok("No more snowman. Kit keeps its hat until the end of February.")
+		u.Ok("No more snow or snowman. Kit keeps its hat until the end of February.")
 	case r.Code == deskStill:
 		u.Ok("The winter scene is on, but macOS is set to Reduce Motion, so it stays still until that is off.")
 	case !kit.Winter(a.E.Now()):

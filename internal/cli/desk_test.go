@@ -176,6 +176,25 @@ func TestHomeOffersTheSnowmanOnlyInWinterWithKitThere(t *testing.T) {
 	}
 }
 
+func TestSnowFallsOnHomeInWinterUntilItIsSwitchedOff(t *testing.T) {
+	a, f, app := winterMac(t)
+	if !a.homeTab().Snow {
+		t.Error("no snow in December")
+	}
+	f.Replies["defaults read "+deskBundle+" winter"] = run.Result{Stdout: "0\n"}
+	if a.homeTab().Snow {
+		t.Error("snow after it was switched off")
+	}
+	put(t, app+"/Contents/Info.plist", "<plist><dict></dict></plist>")
+	if !a.homeTab().Snow {
+		t.Error("no snow without a desktop Kit that has the switch")
+	}
+	a.E.Now = func() time.Time { return time.Date(2026, 7, 1, 9, 0, 0, 0, time.Local) }
+	if a.homeTab().Snow {
+		t.Error("snow in July")
+	}
+}
+
 func TestTheWinterSwitch(t *testing.T) {
 	asked := func(f *run.Fake) string {
 		for _, c := range f.Calls {

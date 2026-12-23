@@ -40,6 +40,7 @@ type Item struct {
 type Tab struct {
 	Name  string
 	Items []Item
+	Snow  bool // snow falls behind it
 }
 
 // Header is what sits at the top of the home screen.
@@ -93,7 +94,7 @@ type Config struct {
 	Header func() Header
 	Run    func(args []string) Outcome
 	First  []string // a command to run once before the home screen, such as the first-run welcome
-	Motion bool     // Kit may wag and the health dot may breathe
+	Motion bool     // Kit may wag, the health dot may breathe and snow may fall
 }
 
 // Picker is a list and its cursor. It holds no terminal, so it can be tested with plain key names.
@@ -500,6 +501,9 @@ func (s *runner) list(items []Item, title string) bool {
 	lastMove := time.Now()
 	wasArmed := false
 	cols, rows := u.Width(), u.Height()
+	snowy := func() bool {
+		return home && s.tab < len(tabs) && tabs[s.tab].Snow && u.Color && u.Colors256 && cols >= minForKit && rows > 1
+	}
 	draw := func() {
 		mood := s.header.Mood
 		if home && u.Mascot && s.c.Motion && (mood == "" || mood == kit.Idle) {
@@ -527,7 +531,16 @@ func (s *runner) list(items []Item, title string) bool {
 			}
 			bar = tabBar(u, tabs, s.tab, cols)
 		}
-		s.paint(frame(u, p, top, bar, foot, cols, rows))
+		if !snowy() {
+			s.paint(frame(u, p, top, bar, foot, cols, rows))
+			return
+		}
+		foot[0] = snowBank(u.Wide())
+		lines := frame(u, p, top, bar, foot, cols, rows)
+		if s.c.Motion {
+			lines = snowOn(lines, flakes(time.Since(s.born).Seconds(), cols, rows-1), cols, rows-1)
+		}
+		s.paint(lines)
 	}
 	s.clear()
 	s.hideCursor()
@@ -546,7 +559,7 @@ func (s *runner) list(items []Item, title string) bool {
 				frameNo++
 				lastMove = time.Now()
 				draw()
-			case home && s.breathes():
+			case home && s.breathes(), s.c.Motion && snowy():
 				draw()
 			}
 			wasArmed = armed
