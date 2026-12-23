@@ -173,7 +173,7 @@ On a Mac, Kit can also sit on the edge of your screen. The switch is on Home, wh
 
 </div>
 
-From mid-November to the end of February Kit wears a woolly hat, and on the desktop a small snowman visits now and then. The snowman has its own switch on Home, and never appears with Reduce Motion on.
+From mid-November to the end of February Kit wears a woolly hat, snow falls behind the Home tab, and on the desktop a small snowman visits now and then. One switch on Home turns off the snow and the snowman, and the snowman never appears with Reduce Motion on.
 
 Adding a mood is one of the friendliest first pull requests here.
 

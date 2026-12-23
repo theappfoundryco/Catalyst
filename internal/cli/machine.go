@@ -1697,7 +1697,7 @@ func cmdConfig(a *App, args []string) int {
 			name = u.Dim("not set")
 		}
 		u.Row("Your name", a.row(goTo("⏎", "change", "Settings", "config", "set", "name"))+name)
-		u.Row("Animations", a.row(goTo("⏎", "turn "+onOff(!c.MotionOn()), "Settings", "config", "set", "animations", onOff(!c.MotionOn())))+onOff(c.MotionOn())+u.Dim("  Kit's wag and the health dot's pulse"))
+		u.Row("Animations", a.row(goTo("⏎", "turn "+onOff(!c.MotionOn()), "Settings", "config", "set", "animations", onOff(!c.MotionOn())))+onOff(c.MotionOn())+u.Dim("  Kit's wag, the health dot's pulse and snow"))
 		for _, m := range c.Muted {
 			u.Row("Muted", a.row(goTo("⏎", "unmute", "Settings", "doctor", "--unmute", m))+m+u.Dim("  doctor no longer counts it"))
 		}
